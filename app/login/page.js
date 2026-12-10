@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -806,7 +807,18 @@ export default function LoginPage() {
       }
 
       if (data.user) {
-        router.push("/");
+        const requestedDestination = new URLSearchParams(
+          window.location.search
+        ).get("next");
+
+        const destination =
+          requestedDestination &&
+          requestedDestination.startsWith("/") &&
+          !requestedDestination.startsWith("//")
+            ? requestedDestination
+            : "/";
+
+        router.replace(destination);
         router.refresh();
       }
     } catch (error) {

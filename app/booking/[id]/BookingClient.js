@@ -4,10 +4,9 @@
 import Link from "next/link";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
 const font = Plus_Jakarta_Sans({ subsets: ["latin"] });
-
-/* ---------- Styles used only on this page ---------- */
 
 const pageStyles = `
 .nav-links a.is-current { color: var(--blue); }
@@ -43,8 +42,6 @@ const pageStyles = `
   align-items: start;
   gap: 24px;
 }
-
-/* Booking panels */
 
 .panel {
   padding: 28px;
@@ -145,6 +142,11 @@ const pageStyles = `
   white-space: normal;
 }
 
+.booking-form .accent-button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
 .demo-note {
   margin-top: 12px;
   color: #64748b;
@@ -152,7 +154,22 @@ const pageStyles = `
   font-size: var(--text-sm);
 }
 
-/* Booking summary */
+.booking-error {
+  margin: 0 0 18px;
+  padding: 13px 15px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.booking-error a {
+  color: #1d4ed8;
+  font-weight: 800;
+  text-decoration: underline;
+}
 
 .summary h3 {
   margin-bottom: 12px;
@@ -206,8 +223,6 @@ const pageStyles = `
   font-weight: 800;
 }
 
-/* Booking success */
-
 .success {
   max-width: 560px;
   margin: 24px auto 0;
@@ -255,8 +270,6 @@ const pageStyles = `
   font-size: var(--text-heading);
   font-weight: 800;
 }
-
-/* Dark mode - follows the homepage theme toggle */
 
 :root[data-theme="dark"] .browse-area {
   background: #0b0f19;
@@ -330,6 +343,16 @@ const pageStyles = `
   color: #f5a524;
 }
 
+:root[data-theme="dark"] .booking-error {
+  background: #351b22;
+  border-color: #7f1d1d;
+  color: #fecaca;
+}
+
+:root[data-theme="dark"] .booking-error a {
+  color: #93c5fd;
+}
+
 :root[data-theme="dark"] .navbar {
   background: #101725;
   border-color: #293548;
@@ -364,8 +387,6 @@ const pageStyles = `
 }
 `;
 
-/* ---------- Content ---------- */
-
 const events = [
   {
     id: 1,
@@ -396,8 +417,6 @@ const navLinks = [
   { label: "About Us", href: "/about" },
   { label: "Contact", href: "/contact" },
 ];
-
-/* ---------- Icons and logo ---------- */
 
 const iconPaths = {
   minus: "M5 12h14",
@@ -459,8 +478,6 @@ function Logo() {
   );
 }
 
-/* ---------- Page ---------- */
-
 const rupees = (amount) => `Rs. ${amount.toLocaleString("en-PK")}`;
 
 export default function BookingClient({ id }) {
@@ -474,8 +491,11 @@ export default function BookingClient({ id }) {
     phone: ""
   });
   const [confirmed, setConfirmed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState("");
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const [bookingId, setBookingId] = useState(null);
 
-  // Use the theme selected on the homepage.
   useEffect(() => {
     const savedTheme = localStorage.getItem("eventous-theme") || "light";
     document.documentElement.setAttribute("data-theme", savedTheme);
@@ -483,13 +503,69 @@ export default function BookingClient({ id }) {
 
   const total = event ? event.price * quantity : 0;
 
-  const updateCustomer = (e) =>
+  const updateCustomer = (e) => {
     setCustomer({ ...customer, [e.target.name]: e.target.value });
+  };
 
-  const handleBooking = (e) => {
+  const handleBooking = async (e) => {
     e.preventDefault();
-    setConfirmed(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    if (!event || submitting) return;
+
+    setSubmitting(true);
+    setBookingError("");
+    setNeedsLogin(false);
+
+    try {
+      const {
+        data: { session },
+        error: sessionError
+      } = await supabase.auth.getSession();
+
+      if (sessionError) {
+        throw sessionError;
+      }
+
+      if (!session?.user) {
+        setNeedsLogin(true);
+        setBookingError(
+          "Please log in to your Eventous account before confirming your booking."
+        );
+        return;
+      }
+
+      const user = session.user;
+
+      const { data, error } = await supabase
+        .from("bookings")
+        .insert({
+          user_id: user.id,
+          event_id: event.id,
+          quantity: quantity,
+          total_price: total,
+          status: "pending",
+          customer_name: customer.name.trim(),
+          customer_email: customer.email.trim(),
+          customer_phone: customer.phone.trim()
+        })
+        .select("id")
+        .single();
+
+      if (error) {
+        throw error;
+      }
+
+      setBookingId(data.id);
+      setConfirmed(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      console.error("Booking error:", error);
+      setBookingError(
+        error.message || "Your booking could not be saved. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const fields = [
@@ -517,6 +593,8 @@ export default function BookingClient({ id }) {
     },
   ];
 
+  const loginUrl = `/login?next=${encodeURIComponent(`/booking/${event?.id || id}`)}`;
+
   const renderContent = () => {
     if (!event) {
       return (
@@ -540,11 +618,15 @@ export default function BookingClient({ id }) {
             <h1>Booking submitted!</h1>
 
             <p>
-              Thank you, {customer.name}. Your demo booking for {event.title} has
-              been submitted.
+              Thank you, {customer.name}. Your booking for {event.title} has
+              been successfully saved.
             </p>
 
             <dl className="summary-lines">
+              <div>
+                <dt>Booking ID</dt>
+                <dd>#{bookingId}</dd>
+              </div>
               <div>
                 <dt>Event</dt>
                 <dd>{event.title}</dd>
@@ -552,6 +634,10 @@ export default function BookingClient({ id }) {
               <div>
                 <dt>Tickets</dt>
                 <dd>{quantity}</dd>
+              </div>
+              <div>
+                <dt>Status</dt>
+                <dd>Pending</dd>
               </div>
               <div className="total">
                 <dt>Total</dt>
@@ -595,6 +681,18 @@ export default function BookingClient({ id }) {
               </label>
             ))}
 
+            {bookingError && (
+              <div className="booking-error" role="alert">
+                {bookingError}
+                {needsLogin && (
+                  <>
+                    {" "}
+                    <Link href={loginUrl}>Log in here</Link>
+                  </>
+                )}
+              </div>
+            )}
+
             <div className="tickets-row">
               <h2>Number of tickets</h2>
 
@@ -602,7 +700,7 @@ export default function BookingClient({ id }) {
                 type="button"
                 className="step-button"
                 aria-label="Remove one ticket"
-                disabled={quantity === 1}
+                disabled={quantity === 1 || submitting}
                 onClick={() => setQuantity(quantity - 1)}
               >
                 <Icon name="minus" />
@@ -614,7 +712,7 @@ export default function BookingClient({ id }) {
                 type="button"
                 className="step-button"
                 aria-label="Add one ticket"
-                disabled={quantity === 10}
+                disabled={quantity === 10 || submitting}
                 onClick={() => setQuantity(quantity + 1)}
               >
                 <Icon name="plus" />
@@ -623,12 +721,18 @@ export default function BookingClient({ id }) {
               <small>Maximum 10 tickets</small>
             </div>
 
-            <button type="submit" className="accent-button">
-              Confirm booking: {rupees(total)}
+            <button
+              type="submit"
+              className="accent-button"
+              disabled={submitting}
+            >
+              {submitting
+                ? "Saving booking..."
+                : `Confirm booking: ${rupees(total)}`}
             </button>
 
             <p className="demo-note">
-              Demo booking only. No payment will be collected.
+              Your booking will be saved to your account. No payment will be collected.
             </p>
           </form>
 
@@ -668,8 +772,6 @@ export default function BookingClient({ id }) {
     <main className={font.className}>
       <style>{pageStyles}</style>
 
-      {/* Navigation */}
-
       <nav className="navbar">
         <div className="nav-container">
           <Logo />
@@ -688,7 +790,7 @@ export default function BookingClient({ id }) {
               </Link>
             ))}
 
-            <Link href="/login" className="mobile-only">
+            <Link href={loginUrl} className="mobile-only">
               Log in
             </Link>
 
@@ -698,7 +800,7 @@ export default function BookingClient({ id }) {
           </div>
 
           <div className="nav-actions">
-            <Link href="/login" className="login-link">
+            <Link href={loginUrl} className="login-link">
               Log in
             </Link>
 
@@ -722,8 +824,6 @@ export default function BookingClient({ id }) {
       <div className="browse-area">
         {renderContent()}
       </div>
-
-      {/* Footer */}
 
       <footer className="footer">
         <div className="footer-container">
