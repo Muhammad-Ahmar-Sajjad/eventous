@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 const font = Plus_Jakarta_Sans({ subsets: ["latin"] });
 
@@ -356,7 +356,7 @@ function Logo() {
   );
 }
 
-export default function EventDetailsPage() {
+function EventDetailsContent() {
   const params = useParams();
   const event = events.find((item) => item.id === Number(params.id));
   const [menuOpen, setMenuOpen] = useState(false);
@@ -528,5 +528,22 @@ export default function EventDetailsPage() {
         <div className="footer-bottom">© 2026 Eventous. All rights reserved.</div>
       </footer>
     </main>
+  );
+}
+
+export default function EventDetailsPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className={font.className}>
+          <style>{pageStyles}</style>
+          <div className="not-found">
+            <h1>Loading event...</h1>
+          </div>
+        </main>
+      }
+    >
+      <EventDetailsContent />
+    </Suspense>
   );
 }
