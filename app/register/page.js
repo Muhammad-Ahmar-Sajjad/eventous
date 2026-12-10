@@ -1046,7 +1046,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="footer-bottom">
-          <p>© {new Date().getFullYear()} Eventous. All rights reserved.</p>
+          <p>© 2026 Eventous. All rights reserved.</p>
           <p>Made for unforgettable experiences.</p>
         </div>
       </footer>
