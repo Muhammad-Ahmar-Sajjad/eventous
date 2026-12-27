@@ -1,401 +1,752 @@
-
 "use client";
 
 import Link from "next/link";
+import Navbar from "@/components/Navbar";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
-const font = Plus_Jakarta_Sans({ subsets: ["latin"] });
+const font = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  display: "swap",
+});
 
-/* ---------- Styles used only on this page ---------- */
+/* ---------- Page styles ---------- */
 
 const pageStyles = `
-.nav-links a.is-current { color: var(--blue); }
-.nav-links a.is-current::after { transform: scaleX(1); }
+
+.about-root {
+  --about-bg: #f1f5f9;
+  --about-text: #172033;
+  --about-muted: #526078;
+  --about-navy: #172033;
+  --about-accent: #f5a524;
+  --about-icon: #9a6009;
+
+  --about-glass: rgba(255, 255, 255, .62);
+  --about-border: rgba(255, 255, 255, .85);
+  --about-highlight: rgba(255, 255, 255, .95);
+  --about-shadow: rgba(15, 23, 42, .09);
+  --about-rule: rgba(15, 23, 42, .10);
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--about-bg);
+  color: var(--about-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.about-root *,
+.about-root *::before,
+.about-root *::after {
+  box-sizing: border-box;
+}
+
+.about-root a,
+.about-root button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.about-root main {
+  flex: 1;
+}
+
+.about-root main :focus-visible {
+  outline: 2px solid var(--about-text);
+  outline-offset: 5px;
+}
+
+/* ---------- Page layout ---------- */
 
 .about-page {
-  padding-top: 36px;
-  padding-bottom: 80px;
-}
-
-.about-hero {
-  position: relative;
-  overflow: hidden;
-  padding: 85px 30px;
-  border-radius: var(--radius);
-  background: #172033;
-  color: #ffffff;
-  text-align: center;
-  animation: fadeUp 0.7s ease both;
-}
-
-.about-hero::before,
-.about-hero::after {
-  display: none;
-}
-
-.about-hero-content {
-  position: relative;
-  z-index: 1;
-}
-
-.about-hero .eyebrow {
-  color: #f5a524;
-}
-
-.about-hero h1 {
-  max-width: 780px;
-  margin: 14px auto;
-  font-size: clamp(36px, 5vw, 58px);
-  font-weight: 800;
-  line-height: 1.12;
-}
-
-.about-hero p {
-  max-width: 650px;
-  margin: 16px auto 0;
-  color: rgba(255,255,255,.8);
-  line-height: 1.8;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 36px 24px 80px;
 }
 
 .about-section {
   margin-top: 76px;
 }
 
-.about-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
-  gap: 48px;
+/* ---------- Hero and CTA ---------- */
+
+.about-hero,
+.about-cta {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 24px;
+  background: rgba(23, 32, 51, .96);
+  color: #ffffff;
+  text-align: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .12),
+    0 16px 40px rgba(15, 23, 42, .16);
 }
 
-.about-copy h2 {
-  margin: 10px 0 18px;
-  color: #172033;
-  font-size: var(--text-heading);
+.about-hero {
+  padding: 82px 30px;
+  animation: aboutFadeUp .55s ease both;
+}
+
+.about-hero-content {
+  max-width: 840px;
+  margin: 0 auto;
+}
+
+.about-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 15px;
+  color: var(--about-icon);
+  font-size: 12px;
   font-weight: 800;
-  line-height: 1.2;
+  letter-spacing: .13em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.about-hero .about-eyebrow,
+.about-cta .about-eyebrow {
+  color: #f5a524;
+}
+
+.about-hero h1 {
+  max-width: 800px;
+  margin: 0 auto;
+  color: #ffffff;
+  font-size: clamp(36px, 4.8vw, 58px);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -.048em;
+  text-wrap: balance;
+}
+
+.about-hero h1 span {
+  color: #f5a524;
+}
+
+.about-hero p {
+  max-width: 620px;
+  margin: 22px auto 0;
+  color: rgba(255, 255, 255, .82);
+  font-size: 17px;
+  font-weight: 450;
+  line-height: 1.8;
+  text-wrap: pretty;
+}
+
+/* ---------- Our story ---------- */
+
+.about-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 58px;
+}
+
+.about-copy {
+  min-width: 0;
+}
+
+.about-copy h2,
+.about-section-heading h2 {
+  margin: 0;
+  color: var(--about-text);
+  font-size: clamp(28px, 3.1vw, 39px);
+  font-weight: 800;
+  line-height: 1.24;
+  letter-spacing: -.04em;
+  text-wrap: balance;
 }
 
 .about-copy p {
-  margin-top: 14px;
-  color: #64748b;
-  line-height: 1.9;
+  margin: 18px 0 0;
+  color: var(--about-muted);
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 1.85;
+  text-wrap: pretty;
 }
 
 .about-visual {
   position: relative;
-  min-height: 330px;
+  min-height: 365px;
   overflow: hidden;
-  border-radius: var(--radius);
-  background: url("https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1100&q=85") center/cover;
-  box-shadow: 0 12px 30px rgba(23,32,51,.12);
+  border: 1px solid var(--about-border);
+  border-radius: 24px;
+  background-color: #172033;
+  background-image:
+    url("https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1100&q=85");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, .12);
 }
 
-.visual-label {
+.about-visual::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, .15);
+  pointer-events: none;
+}
+
+.about-visual-label {
   position: absolute;
   right: 20px;
   bottom: 20px;
   left: 20px;
-  padding: 20px;
-  border: 1px solid rgba(255,255,255,.3);
-  border-radius: 14px;
-  background: rgba(23,32,51,.88);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 19px 20px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, .60);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
   color: #ffffff;
-  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
 }
 
-.visual-label strong {
+.about-visual-label svg {
+  flex-shrink: 0;
+  color: #f5a524;
+}
+
+.about-visual-label strong {
   display: block;
-  font-size: var(--text-xl);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -.025em;
+  line-height: 1.4;
 }
 
-.visual-label span {
+.about-visual-label span {
   display: block;
-  margin-top: 5px;
-  color: rgba(255,255,255,.75);
-  font-size: var(--text-sm);
+  margin-top: 4px;
+  color: rgba(255, 255, 255, .80);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
 }
 
-.about-heading {
-  margin-bottom: 32px;
+/* ---------- Section heading ---------- */
+
+.about-section-heading {
+  max-width: 680px;
+  margin: 0 auto 36px;
   text-align: center;
 }
 
-.about-heading h2 {
-  margin-top: 10px;
-  color: #172033;
-  font-size: var(--text-heading);
-  font-weight: 800;
-}
-
-.about-heading p {
-  max-width: 620px;
-  margin: 10px auto 0;
-  color: #64748b;
+.about-section-heading p {
+  max-width: 570px;
+  margin: 15px auto 0;
+  color: var(--about-muted);
+  font-size: 16px;
+  font-weight: 450;
   line-height: 1.8;
 }
 
-/* Cards */
+/* ---------- Glass cards ---------- */
 
-.value-grid {
+.about-card {
+  min-width: 0;
+  padding: 30px;
+  border: 1px solid var(--about-border);
+  border-radius: 22px;
+  background: var(--about-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--about-highlight),
+    0 14px 36px -15px var(--about-shadow);
+  transition:
+    transform .25s ease,
+    border-color .25s ease,
+    box-shadow .25s ease;
+}
+
+.about-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(245, 165, 36, .4);
+  box-shadow:
+    inset 0 1px 0 var(--about-highlight),
+    0 18px 40px -14px var(--about-shadow);
+}
+
+.about-card-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  margin-bottom: 22px;
+  border: 1px solid rgba(245, 165, 36, .20);
+  border-radius: 15px;
+  background: rgba(245, 165, 36, .13);
+  color: var(--about-icon);
+}
+
+.about-card h3 {
+  margin: 0 0 12px;
+  color: var(--about-text);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -.03em;
+}
+
+.about-card p {
+  margin: 0;
+  color: var(--about-muted);
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.8;
+  text-wrap: pretty;
+}
+
+/* ---------- Mission and vision ---------- */
+
+.about-purpose-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.about-purpose-grid .about-card {
+  padding: 34px;
+}
+
+.about-purpose-grid h3 {
+  font-size: 23px;
+}
+
+/* ---------- Features ---------- */
+
+.about-features {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 22px;
 }
 
-.value-card {
-  min-height: 225px;
-  padding: 28px;
-  border: 1px solid #e2e8f0;
-  border-radius: var(--radius);
-  background: #ffffff;
-  box-shadow: 0 8px 24px rgba(23,32,51,.07);
-  transition: transform .25s, border-color .25s, box-shadow .25s;
-}
-
-.value-card:hover {
-  transform: translateY(-6px);
-  border-color: #f5a524;
-  box-shadow: 0 14px 30px rgba(23,32,51,.12);
-}
-
-.value-icon {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  margin-bottom: 20px;
-  border-radius: 14px;
-  background: #fff4df;
-  color: #b7791f;
-}
-
-.value-card h3 {
-  margin-bottom: 10px;
-  color: #172033;
-  font-size: var(--text-lg);
-  font-weight: 800;
-}
-
-.value-card p {
-  color: #64748b;
-  font-size: var(--text-sm);
-  line-height: 1.8;
-}
-
-/* Platform highlights */
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-  margin-top: 76px;
-  padding: 36px 24px;
-  border: 1px solid #e2e8f0;
-  border-radius: var(--radius);
-  background: #ffffff;
-  box-shadow: 0 8px 24px rgba(23,32,51,.06);
-}
-
-.stat-item {
-  text-align: center;
-}
-
-.stat-item strong {
-  display: block;
-  color: #172033;
-  font-size: clamp(28px, 4vw, 38px);
-  font-weight: 800;
-}
-
-.stat-item span {
-  display: block;
-  margin-top: 6px;
-  color: #64748b;
-  font-size: var(--text-sm);
-}
-
-/* Call to action */
+/* ---------- Call to action ---------- */
 
 .about-cta {
   margin-top: 76px;
-  padding: 55px 28px;
-  border-radius: var(--radius);
-  background: #172033;
-  color: #ffffff;
-  text-align: center;
+  padding: 62px 28px;
 }
 
 .about-cta h2 {
-  font-size: var(--text-heading);
+  max-width: 750px;
+  margin: 0 auto;
+  color: #ffffff;
+  font-size: clamp(29px, 3.5vw, 42px);
   font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -.04em;
+  text-wrap: balance;
 }
 
 .about-cta p {
-  max-width: 580px;
-  margin: 12px auto 24px;
-  color: rgba(255,255,255,.8);
+  max-width: 520px;
+  margin: 16px auto 28px;
+  color: rgba(255, 255, 255, .82);
+  font-size: 16px;
+  font-weight: 450;
   line-height: 1.8;
 }
 
-.about-cta .accent-button {
+.about-explore-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 14px 27px;
+  border: 1px solid rgba(255, 255, 255, .15);
+  border-radius: 999px;
+  background: #f5a524;
+  color: #172033;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: -.01em;
+  text-decoration: none;
+  transition:
+    background .22s ease,
+    transform .22s ease,
+    box-shadow .22s ease;
+}
+
+.about-explore-button:hover {
+  background: #ffb940;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(245, 165, 36, .20);
+}
+
+.about-explore-button svg {
+  transition: transform .22s ease;
+}
+
+.about-explore-button:hover svg {
+  transform: translateX(4px);
+}
+
+.about-root main .about-explore-button:focus-visible {
+  outline-color: #ffffff;
+}
+
+/* ---------- Footer ---------- */
+
+.about-root .footer {
+  margin-top: auto;
+  color: #ffffff;
+}
+
+.about-root .footer-container {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+  gap: 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 56px 24px 40px;
+}
+
+.about-root .footer-brand .logo {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -.025em;
 }
 
-/* Dark mode - controlled by homepage toggle */
-
-:root[data-theme="dark"] .browse-area {
-  background: #0b0f19;
-  color: #f1f5f9;
+.about-root .footer-brand p {
+  max-width: 280px;
+  margin-top: 14px;
+  color: rgba(255, 255, 255, .72);
+  font-size: 15px;
+  line-height: 1.8;
 }
 
-:root[data-theme="dark"] .about-copy h2,
-:root[data-theme="dark"] .about-heading h2,
-:root[data-theme="dark"] .value-card h3 {
-  color: #f1f5f9;
+.about-root .footer-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
 
-:root[data-theme="dark"] .about-copy p,
-:root[data-theme="dark"] .about-heading p {
-  color: #a1aab9;
+.about-root .footer-column h4 {
+  margin: 0 0 5px;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -.015em;
 }
 
-:root[data-theme="dark"] .value-card {
-  background: #151c2a;
-  border-color: #303b4d;
-  box-shadow: 0 8px 24px rgba(0,0,0,.2);
+.about-root .footer-column a,
+.about-root .footer-column > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, .75);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  transition: color .2s ease;
 }
 
-:root[data-theme="dark"] .value-card:hover {
-  border-color: #f5a524;
-}
-
-:root[data-theme="dark"] .value-icon {
-  background: #302817;
+.about-root .footer-column a:hover {
   color: #f5a524;
 }
 
-:root[data-theme="dark"] .value-card p,
-:root[data-theme="dark"] .stat-item span {
-  color: #a1aab9;
+.about-root .footer-column svg {
+  flex-shrink: 0;
 }
 
-:root[data-theme="dark"] .stats-grid {
-  background: #151c2a;
-  border-color: #303b4d;
-  box-shadow: none;
+.about-root .footer-bottom {
+  padding: 20px 24px;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+  color: rgba(255, 255, 255, .68);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
 }
 
-:root[data-theme="dark"] .stat-item strong {
-  color: #f5a524;
+/* ---------- Dark mode ---------- */
+
+:root[data-theme="dark"] .about-root {
+  --about-bg: #0b0f19;
+  --about-text: #f1f5f9;
+  --about-muted: #b0bdcd;
+  --about-icon: #f5b942;
+
+  --about-glass: rgba(25, 34, 50, .65);
+  --about-border: rgba(255, 255, 255, .12);
+  --about-highlight: rgba(255, 255, 255, .09);
+  --about-shadow: rgba(0, 0, 0, .35);
+  --about-rule: rgba(255, 255, 255, .12);
 }
 
 :root[data-theme="dark"] .about-hero,
 :root[data-theme="dark"] .about-cta {
-  background: #151c2a;
+  background: #172033;
+  border-color: rgba(255, 255, 255, .14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .08),
+    0 16px 40px rgba(0, 0, 0, .25);
 }
 
-:root[data-theme="dark"] .navbar {
-  background: rgba(16,23,37,0.78);
-  border: 1px solid rgba(255,255,255,0.10);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+:root[data-theme="dark"] .about-card-icon {
+  background: rgba(245, 165, 36, .12);
 }
 
-:root[data-theme="dark"] .footer {
-  background: #080d16;
-  border-color: #293548;
+:root[data-theme="dark"] .about-visual {
+  border-color: rgba(255, 255, 255, .15);
 }
 
-:root[data-theme="dark"] .footer p,
-:root[data-theme="dark"] .footer-column a,
-:root[data-theme="dark"] .footer-column span,
-:root[data-theme="dark"] .footer-bottom {
-  color: #a1aab9;
+/* ---------- Animation ---------- */
+
+@keyframes aboutFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-:root[data-theme="dark"] .footer-column h4 {
-  color: #f1f5f9;
-}
+/* ---------- Tablet ---------- */
 
-@media (max-width: 850px) {
-  .about-grid {
-    grid-template-columns: 1fr;
-    gap: 28px;
+@media (max-width: 960px) {
+  .about-story {
+    gap: 34px;
   }
 
   .about-visual {
-    min-height: 300px;
+    min-height: 340px;
   }
 
-  .value-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .about-root .footer-container {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
-@media (max-width: 620px) {
-  .about-page {
-    padding-top: 20px;
+@media (max-width: 850px) {
+  .about-story {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
   }
 
-  .about-hero {
-    padding: 65px 20px;
+  .about-visual {
+    min-height: 320px;
+  }
+
+  .about-features {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
   }
 
   .about-section {
-    margin-top: 55px;
-  }
-
-  .value-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .stats-grid {
-    grid-template-columns: 1fr;
-    gap: 28px;
-    margin-top: 55px;
+    margin-top: 62px;
   }
 
   .about-cta {
-    margin-top: 55px;
-    padding: 42px 20px;
+    margin-top: 62px;
+  }
+
+  .about-card {
+    padding: 26px;
   }
 }
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 620px) {
+  .about-page {
+    padding: 24px 16px 60px;
+  }
+
+  .about-hero {
+    padding: 58px 20px;
+    border-radius: 20px;
+  }
+
+  .about-hero h1 {
+    font-size: clamp(31px, 8vw, 39px);
+    line-height: 1.2;
+  }
+
+  .about-hero p {
+    margin-top: 18px;
+    font-size: 15px;
+  }
+
+  .about-eyebrow {
+    margin-bottom: 12px;
+    font-size: 11px;
+  }
+
+  .about-section {
+    margin-top: 52px;
+  }
+
+  .about-copy h2,
+  .about-section-heading h2 {
+    font-size: 28px;
+  }
+
+  .about-copy p,
+  .about-section-heading p {
+    font-size: 15px;
+  }
+
+  .about-section-heading {
+    margin-bottom: 26px;
+  }
+
+  .about-purpose-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .about-card,
+  .about-purpose-grid .about-card {
+    padding: 24px 21px;
+    border-radius: 19px;
+  }
+
+  .about-card h3,
+  .about-purpose-grid h3 {
+    font-size: 20px;
+  }
+
+  .about-card-icon {
+    width: 46px;
+    height: 46px;
+    margin-bottom: 18px;
+  }
+
+  .about-visual {
+    min-height: 285px;
+    border-radius: 20px;
+  }
+
+  .about-visual-label {
+    right: 14px;
+    bottom: 14px;
+    left: 14px;
+    gap: 11px;
+    padding: 16px;
+  }
+
+  .about-visual-label strong {
+    font-size: 15px;
+  }
+
+  .about-visual-label span {
+    font-size: 12px;
+  }
+
+  .about-cta {
+    margin-top: 52px;
+    padding: 46px 20px;
+    border-radius: 20px;
+  }
+
+  .about-cta h2 {
+    font-size: 29px;
+  }
+
+  .about-cta p {
+    font-size: 15px;
+  }
+
+  .about-explore-button {
+    padding: 13px 24px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 560px) {
+  .about-root .footer-container {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+    padding: 42px 24px 34px;
+  }
+
+  .about-root .footer-bottom {
+    font-size: 13px;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .about-hero {
+    animation: none;
+  }
+
+  .about-card,
+  .about-explore-button,
+  .about-explore-button svg {
+    transition: none;
+  }
+
+  .about-card:hover,
+  .about-explore-button:hover,
+  .about-explore-button:hover svg {
+    transform: none;
+  }
+}
+
 `;
 
-/* ---------- Navigation ---------- */
-
-const navLinks = [
-  { label: "Home", href: "/" },
-  { label: "Explore Events", href: "/events" },
-  { label: "About Us", href: "/about" },
-  { label: "Contact", href: "/contact" },
-];
-
-/* ---------- Icons and logo ---------- */
+/* ---------- SVG icons ---------- */
 
 const iconPaths = {
-  sparkles: "M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2zM19 14l1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2z",
-  users: "M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M23 11h-6",
-  target: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
-  heart: "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z",
-  calendar: "M4 6h16v15H4zM4 11h16M8 3v5M16 3v5",
-  check: "M5 12.5l4.5 4.5L19 7.5",
-  arrow: "M5 12h14M13 6l6 6-6 6",
-  mail: "M3 6h18v12H3zM3 7l9 6 9-6",
-  pin: "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
-  menu: "M4 7h16M4 12h16M4 17h16",
-  close: "M6 6l12 12M18 6L6 18",
+  target:
+    "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zM12 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z",
+
+  eye:
+    "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+
+  search:
+    "M21 21l-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z",
+
+  calendar:
+    "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 3v4M8 3v4M3 11h18",
+
+  ticket:
+    "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2M15 11v2M15 17v2",
+
+  users:
+    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+
+  arrow:
+    "M5 12h14M13 6l6 6-6 6",
+
+  mail:
+    "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
+
+  pin:
+    "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
 };
 
-function Icon({ name, size = 20 }) {
+function Icon({ name, size = 22 }) {
   return (
     <svg
-      className="icon"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -411,338 +762,355 @@ function Icon({ name, size = 20 }) {
   );
 }
 
+/* ---------- Footer logo ---------- */
+
 function Logo() {
   return (
-    <Link href="/" className="logo" aria-label="Eventous home">
-      <svg width="48" height="48" viewBox="4 4 32 32" aria-hidden="true">
-        <rect x="4" y="4" width="32" height="32" rx="9" fill="#172033" />
+    <Link
+      href="/"
+      className="logo"
+      aria-label="Eventous home"
+    >
+      <svg
+        width="48"
+        height="48"
+        viewBox="4 4 32 32"
+        aria-hidden="true"
+      >
+        <rect
+          x="4"
+          y="4"
+          width="32"
+          height="32"
+          rx="9"
+          fill="#172033"
+        />
+
         <path
           d="M8 12h24v5a3 3 0 0 0 0 6v5H8v-5a3 3 0 0 0 0-6z"
           fill="#ffffff"
         />
+
         <path
           d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6-1.6 3.9-1.6-3.9-3.9-1.6 3.9-1.6z"
           fill="#f5a524"
         />
       </svg>
+
       <span>Eventous</span>
     </Link>
   );
 }
 
-/* ---------- About page content ---------- */
+/* ---------- Page content ---------- */
 
-const values = [
-  {
-    icon: "sparkles",
-    title: "Memorable Experiences",
-    description: "We help people discover exciting experiences, from technology conferences to live music festivals and creative gatherings."
-  },
-  {
-    icon: "users",
-    title: "Community First",
-    description: "We believe events bring people together, create connections and help communities grow through shared experiences."
-  },
+const purpose = [
   {
     icon: "target",
-    title: "Simple Booking",
-    description: "Our goal is to make discovering events and reserving tickets simple, convenient and accessible."
+    title: "Our Mission",
+    description:
+      "Make it easier for people across Pakistan to find events that match their interests, compare ticket prices and reserve their places.",
   },
   {
-    icon: "heart",
-    title: "Customer Focused",
-    description: "We aim to create a smooth experience for event visitors and provide useful tools for event organizers."
-  },
-  {
-    icon: "calendar",
-    title: "Events for Everyone",
-    description: "From professional conferences to entertainment and cultural activities, there is something for every interest."
-  },
-  {
-    icon: "check",
-    title: "Reliable Platform",
-    description: "We are building a structured platform where users can explore event information and manage their bookings."
+    icon: "eye",
+    title: "Our Vision",
+    description:
+      "Build a trusted platform where people can discover local events, meet others who share their interests and stay connected with their communities.",
   },
 ];
 
-export default function AboutPage() {
-  const [menuOpen, setMenuOpen] = useState(false);
+const features = [
+  {
+    icon: "search",
+    title: "Event Discovery",
+    description:
+      "Browse concerts, technology summits and business conferences by category or city.",
+  },
+  {
+    icon: "calendar",
+    title: "Clear Event Details",
+    description:
+      "Check dates, locations and ticket prices together before deciding which event to attend.",
+  },
+  {
+    icon: "ticket",
+    title: "Simple Booking",
+    description:
+      "Choose your ticket quantity, review the total and submit your booking in a few steps.",
+  },
+];
 
-  // Read the theme selected on the homepage.
-  // This page does not provide a separate theme button.
+/* ---------- Reusable glass card ---------- */
+
+function AboutCard({ icon, title, description }) {
+  return (
+    <article className="about-card">
+      <div className="about-card-icon">
+        <Icon name={icon} size={25} />
+      </div>
+
+      <h3>{title}</h3>
+
+      <p>{description}</p>
+    </article>
+  );
+}
+
+/* ---------- Footer ---------- */
+
+function Footer() {
+  const [authState, setAuthState] = useState("loading");
+
   useEffect(() => {
-    const savedTheme = localStorage.getItem("eventous-theme") || "light";
-    document.documentElement.setAttribute("data-theme", savedTheme);
+    let mounted = true;
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+
+      setAuthState(session?.user ? "authenticated" : "guest");
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   return (
-    <main className={font.className}>
-      <style>{pageStyles}</style>
-
-      {/* Navigation */}
-
-      <nav className="navbar">
-        <div className="nav-container">
+    <footer className="footer">
+      <div className="footer-container">
+        <div className="footer-brand">
           <Logo />
 
-          <div className={`nav-links ${menuOpen ? "nav-open" : ""}`}>
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={link.href === "/about" ? "is-current" : undefined}
-                onClick={() => setMenuOpen(false)}
-              >
-                {link.label}
-              </Link>
-            ))}
-
-            <Link href="/login" className="mobile-only">Log in</Link>
-            <Link href="/register" className="mobile-only">Get started</Link>
-          </div>
-
-          <div className="nav-actions">
-            <Link href="/login" className="login-link">Log in</Link>
-            <Link href="/register" className="primary-button">Get started</Link>
-          </div>
-
-          <button
-            type="button"
-            className="menu-toggle"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={menuOpen}
-          >
-            <Icon name={menuOpen ? "close" : "menu"} size={26} />
-          </button>
+          <p>
+            Discover, book and enjoy events that are worth
+            remembering.
+          </p>
         </div>
-      </nav>
 
-      {/* Main Content */}
+        <div className="footer-column">
+          <h4>Explore</h4>
 
-      <div className="browse-area">
-        <div className="section-container about-page">
+          <Link href="/events">All events</Link>
 
-          {/* Hero */}
+          <Link href="/about" aria-current="page">
+            About us
+          </Link>
 
-          <section className="about-hero">
-            <div className="about-hero-content">
-              <span className="eyebrow">Get to know us</span>
+          <Link href="/contact">Contact</Link>
+        </div>
 
-              <h1>Making Every Event an Experience Worth Remembering.</h1>
+        <div className="footer-column">
+          {authState === "guest" ? (
+            <>
+              <h4>Account</h4>
 
-              <p>
-                EVENTOUS brings event discovery and ticket booking together
-                in one convenient platform. Discover something exciting,
-                connect with people and make every moment count.
-              </p>
-            </div>
-          </section>
+              <Link href="/login">Log in</Link>
 
-          {/* Our Story */}
+              <Link href="/register">Register</Link>
+            </>
+          ) : (
+            <>
+              <h4>Information</h4>
 
-          <section className="about-section about-grid">
+              <Link href="/terms">Terms & Conditions</Link>
 
-            <div className="about-copy">
-              <span className="eyebrow">Our Story</span>
+              <Link href="/contact">Get help</Link>
+            </>
+          )}
+        </div>
 
-              <h2>We believe great moments bring people together.</h2>
+        <div className="footer-column">
+          <h4>Get in touch</h4>
 
-              <p>
-                Finding interesting events should not be complicated.
-                People often have to search across different platforms
-                to discover events, understand their details and find
-                ticket information.
-              </p>
+          <a href="mailto:hello@eventous.com">
+            <Icon name="mail" size={18} />
+            hello@eventous.com
+          </a>
 
-              <p>
-                EVENTOUS is designed to make that experience easier.
-                We are building a centralized event platform where users
-                can explore different experiences and reserve their spots
-                through a simple and organized process.
-              </p>
-
-              <p>
-                Our vision is to make event discovery more accessible
-                and help people spend less time searching and more time
-                enjoying meaningful experiences.
-              </p>
-            </div>
-
-            <div className="about-visual">
-              <div className="visual-label">
-                <strong>Discover. Connect. Experience.</strong>
-                <span>Your next great experience starts here.</span>
-              </div>
-            </div>
-
-          </section>
-
-          {/* Mission and Vision */}
-
-          <section className="about-section">
-            <div className="about-heading">
-              <span className="eyebrow">Our Purpose</span>
-              <h2>Our Mission & Vision</h2>
-              <p>
-                We want to make discovering and attending events
-                a simple and enjoyable experience for everyone.
-              </p>
-            </div>
-
-            <div className="value-grid">
-
-              <article className="value-card">
-                <div className="value-icon">
-                  <Icon name="target" size={26} />
-                </div>
-
-                <h3>Our Mission</h3>
-
-                <p>
-                  To simplify event discovery and ticket booking by
-                  providing one organized platform for users and
-                  event organizers.
-                </p>
-              </article>
-
-              <article className="value-card">
-                <div className="value-icon">
-                  <Icon name="sparkles" size={26} />
-                </div>
-
-                <h3>Our Vision</h3>
-
-                <p>
-                  To become a trusted event discovery and management
-                  platform that connects people with experiences
-                  across different cities and communities.
-                </p>
-              </article>
-
-              <article className="value-card">
-                <div className="value-icon">
-                  <Icon name="heart" size={26} />
-                </div>
-
-                <h3>Our Values</h3>
-
-                <p>
-                  We focus on simplicity, accessibility, convenience
-                  and creating meaningful connections through events.
-                </p>
-              </article>
-
-            </div>
-          </section>
-
-          {/* Why Choose Us */}
-
-          <section className="about-section">
-
-            <div className="about-heading">
-              <span className="eyebrow">Why EVENTOUS</span>
-              <h2>What Makes Us Different?</h2>
-              <p>
-                Everything we build is focused on making event
-                discovery and booking easier.
-              </p>
-            </div>
-
-            <div className="value-grid">
-              {values.map((value) => (
-                <article className="value-card" key={value.title}>
-                  <div className="value-icon">
-                    <Icon name={value.icon} size={25} />
-                  </div>
-
-                  <h3>{value.title}</h3>
-                  <p>{value.description}</p>
-                </article>
-              ))}
-            </div>
-
-          </section>
-
-          {/* Platform Highlights */}
-
-          <section className="stats-grid">
-            <div className="stat-item">
-              <strong>01</strong>
-              <span>Discover events</span>
-            </div>
-
-            <div className="stat-item">
-              <strong>02</strong>
-              <span>Choose your experience</span>
-            </div>
-
-            <div className="stat-item">
-              <strong>03</strong>
-              <span>Reserve your tickets</span>
-            </div>
-          </section>
-
-          {/* Call to Action */}
-
-          <section className="about-cta">
-            <h2>Ready to Find Your Next Experience?</h2>
-
-            <p>
-              Explore upcoming events and discover something
-              worth looking forward to.
-            </p>
-
-            <Link href="/events" className="accent-button">
-              Explore Events <Icon name="arrow" />
-            </Link>
-          </section>
-
+          <span>
+            <Icon name="pin" size={18} />
+            Pakistan
+          </span>
         </div>
       </div>
 
-      {/* Footer */}
+      <div className="footer-bottom">
+        © 2026 Eventous. All rights reserved.
+      </div>
+    </footer>
+  );
+}
 
-      <footer className="footer">
-        <div className="footer-container">
+/* ---------- About page ---------- */
 
-          <div className="footer-brand">
-            <Logo />
+export default function AboutPage() {
+  return (
+    <div className={`${font.className} about-root`}>
+      <style>{pageStyles}</style>
+
+      {/* Shared navigation */}
+
+      <Navbar />
+
+      <main className="about-page">
+        {/* Hero */}
+
+        <header className="about-hero">
+          <div className="about-hero-content">
+            <span className="about-eyebrow">
+              About Eventous
+            </span>
+
+            <h1>
+              Making Every Event an{" "}
+              <span>Experience Worth Remembering.</span>
+            </h1>
+
             <p>
-              Discover, book and enjoy events that are worth remembering.
+              Eventous helps people across Pakistan discover
+              events, explore their interests and book tickets
+              in one place.
+            </p>
+          </div>
+        </header>
+
+        {/* Our story */}
+
+        <section
+          className="about-section about-story"
+          aria-labelledby="about-story-title"
+        >
+          <div className="about-copy">
+            <span className="about-eyebrow">
+              Our Story
+            </span>
+
+            <h2 id="about-story-title">
+              Great moments begin when people come together.
+            </h2>
+
+            <p>
+              Finding an event often means searching through
+              social media posts, checking different websites
+              and asking around for ticket prices.
+            </p>
+
+            <p>
+              Eventous brings those details together. Whether
+              you are planning a night out with friends or
+              attending a professional conference, you can
+              find the information you need and reserve your
+              tickets in one place.
             </p>
           </div>
 
-          <div className="footer-column">
-            <h4>Explore</h4>
-            <Link href="/events">All events</Link>
-            <Link href="/about">About us</Link>
-            <Link href="/contact">Contact</Link>
-          </div>
+          <div className="about-visual">
+            <div className="about-visual-label">
+              <Icon name="users" size={29} />
 
-          <div className="footer-column">
-            <h4>Account</h4>
-            <Link href="/login">Log in</Link>
-            <Link href="/register">Register</Link>
-          </div>
+              <div>
+                <strong>Bringing people together</strong>
 
-          <div className="footer-column">
-            <h4>Get in touch</h4>
-            <a href="mailto:hello@eventous.com">
-              <Icon name="mail" size={18} /> hello@eventous.com
-            </a>
-            <span>
-              <Icon name="pin" size={18} /> Pakistan
+                <span>
+                  Live events and shared interests across
+                  Pakistan.
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Mission and vision */}
+
+        <section
+          className="about-section"
+          aria-labelledby="about-purpose-title"
+        >
+          <div className="about-section-heading">
+            <span className="about-eyebrow">
+              Our Purpose
             </span>
+
+            <h2 id="about-purpose-title">
+              What We Stand For
+            </h2>
           </div>
 
-        </div>
+          <div className="about-purpose-grid">
+            {purpose.map((item) => (
+              <AboutCard
+                key={item.title}
+                icon={item.icon}
+                title={item.title}
+                description={item.description}
+              />
+            ))}
+          </div>
+        </section>
 
-        <div className="footer-bottom">
-          © 2026 Eventous. All rights reserved.
-        </div>
-      </footer>
+        {/* Platform features */}
 
-    </main>
+        <section
+          className="about-section"
+          aria-labelledby="about-features-title"
+        >
+          <div className="about-section-heading">
+            <span className="about-eyebrow">
+              Why Eventous
+            </span>
+
+            <h2 id="about-features-title">
+              From Discovery to Booking
+            </h2>
+
+            <p>
+              Everything you need to plan your next event.
+            </p>
+          </div>
+
+          <div className="about-features">
+            {features.map((feature) => (
+              <AboutCard
+                key={feature.title}
+                icon={feature.icon}
+                title={feature.title}
+                description={feature.description}
+              />
+            ))}
+          </div>
+        </section>
+
+        {/* Call to action */}
+
+        <section
+          className="about-cta"
+          aria-labelledby="about-cta-title"
+        >
+          <h2 id="about-cta-title">
+            Ready to Discover Something New?
+          </h2>
+
+          <p>
+            Browse events across Pakistan and find something
+            to look forward to.
+          </p>
+
+          <Link
+            href="/events"
+            className="about-explore-button"
+          >
+            Explore Events
+            <Icon name="arrow" size={20} />
+          </Link>
+        </section>
+      </main>
+
+      {/* Footer */}
+
+      <Footer />
+    </div>
   );
 }

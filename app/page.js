@@ -1,22 +1,736 @@
-
 "use client";
 
+import Navbar from "@/components/Navbar";
 import Link from "next/link";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
-const font = Plus_Jakarta_Sans({ subsets: ["latin"] });
+const font = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+});
 
-/* ---------- Content ---------- */
+/* ---------- Homepage styles ---------- */
+
+const homeStyles = `
+
+.ev-home {
+  color: var(--text);
+}
+
+/* ---------- Hero background ---------- */
+
+.ev-home .hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: -72px;
+  padding-top: 72px;
+  background: #101827;
+  color: #ffffff;
+}
+
+.ev-home .hero-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.ev-home .hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(5, 11, 20, .64);
+}
+
+/* ---------- Hero layout ---------- */
+
+.ev-home .hero-content {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.24fr)
+    minmax(0, 1fr);
+
+  align-items: center;
+  gap: clamp(40px, 7vw, 96px);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 56px 24px 76px;
+}
+
+.ev-home .hero-text {
+  min-width: 0;
+}
+
+/* ---------- Glass surfaces ---------- */
+
+.ev-home .hero-badge,
+.ev-home .hero-search,
+.ev-home .ticket {
+  background: rgba(255, 255, 255, .135);
+  border: 1px solid rgba(255, 255, 255, .35);
+
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.4),
+    0 14px 36px -16px rgba(0,0,0,.5);
+}
+
+/* ---------- Location badge ---------- */
+
+.ev-home .hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 22px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: .87rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* ---------- Hero typography ---------- */
+
+.ev-home .hero h1 {
+  margin: 4px 0 18px;
+  color: #ffffff;
+  font-size: clamp(2.45rem, 4.75vw, 3.75rem);
+  font-weight: 800;
+  letter-spacing: -.05em;
+  line-height: 1.08;
+}
+
+.ev-home .hero h1 span {
+  color: #ffb224;
+}
+
+.ev-home .hero-text > p {
+  max-width: 540px;
+  margin: 0 0 30px;
+  color: #e4e7eb;
+  font-size: 1.1rem;
+  font-weight: 400;
+  line-height: 1.65;
+}
+
+/* ---------- Glass search bar ---------- */
+
+.ev-home .hero-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 580px;
+  padding: 8px;
+  border-radius: 999px;
+}
+
+.ev-home .search-field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 0 14px;
+  color: #ffffff;
+}
+
+.ev-home .search-field input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.ev-home .search-field input::placeholder {
+  color: rgba(255,255,255,.78);
+  opacity: 1;
+}
+
+.ev-home .search-field:focus-within {
+  outline: none;
+}
+
+.ev-home .hero-search:focus-within {
+  border-color: rgba(255,255,255,.85);
+  box-shadow:
+    0 0 0 3px rgba(255,255,255,.12),
+    inset 0 1px 0 rgba(255,255,255,.4);
+}
+
+.ev-home .hero-search button {
+  flex-shrink: 0;
+  min-height: 48px;
+  padding: 13px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #f5a524;
+  color: #17130b;
+  font-size: .96rem;
+  font-weight: 800;
+  transition:
+    background .2s ease,
+    transform .2s ease;
+}
+
+.ev-home .hero-search button:hover {
+  background: #ffbc48;
+  transform: translateY(-1px);
+}
+
+/* ---------- Featured event glass card ---------- */
+
+.ev-home .ticket {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  color: #ffffff;
+}
+
+.ev-home .ticket-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2.46;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.ev-home .ticket-body {
+  padding: 22px 24px 20px;
+}
+
+.ev-home .ticket-body .eyebrow {
+  display: block;
+  margin-bottom: 9px;
+  color: #ffb224;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.ev-home .ticket-body h2 {
+  margin: 0 0 12px;
+  color: #ffffff;
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -.03em;
+}
+
+.ev-home .ticket-body h2 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  transition: color .2s ease;
+}
+
+.ev-home .ticket-body h2 a:hover {
+  color: #ffcf78;
+}
+
+.ev-home .ticket-body p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 6px 0 0;
+  color: #f0f2f5;
+  font-size: .96rem;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.ev-home .ticket-body p svg {
+  flex-shrink: 0;
+  color: rgba(255,255,255,.88);
+}
+
+/* ---------- Countdown ---------- */
+
+.ev-home .ticket-stub {
+  padding: 18px 24px 24px;
+  border-top: 1px dashed rgba(255,255,255,.38);
+}
+
+.ev-home .ticket-stub > span {
+  display: block;
+  margin-bottom: 13px;
+  color: #f4f5f7;
+  font-size: .87rem;
+  font-weight: 500;
+}
+
+.ev-home .countdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 62px));
+  gap: 8px;
+  min-height: 70px;
+  margin: 0;
+}
+
+.ev-home .countdown > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 9px 2px;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 13px;
+  background: rgba(255,255,255,.11);
+
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.32);
+
+  text-align: center;
+}
+
+.ev-home .countdown strong {
+  display: block;
+  color: #ffffff;
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-home .countdown span {
+  display: block;
+  margin-top: 7px;
+  color: #ffffff;
+  font-size: .68rem;
+  font-weight: 500;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* ---------- Empty featured ticket ---------- */
+
+.ev-home .ticket-empty {
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.ev-home .ticket-empty h2 {
+  margin-bottom: 18px;
+  color: #ffffff;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.ev-home .ticket-empty a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffc258;
+  font-weight: 700;
+}
+
+/* ---------- Moving event strip ---------- */
+
+.ev-home .ticker {
+  background: #172033;
+}
+
+.ev-home .ticker:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+/* ---------- Categories ---------- */
+
+.ev-home .categories-section {
+  padding-top: 72px;
+}
+
+.ev-home .section-heading h2 {
+  margin-top: 6px;
+  color: var(--text);
+  font-size: clamp(1.65rem, 3vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -.04em;
+}
+
+.ev-home .section-heading p {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.ev-home .section-heading .eyebrow {
+  font-size: .76rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.ev-home .category-item {
+  color: var(--text);
+  font-size: .98rem;
+  font-weight: 800;
+}
+
+.ev-home .category-item small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.ev-home .category-item > span {
+  background: rgba(23,32,51,.08);
+  color: #172033;
+}
+
+.ev-home .category-active {
+  border-color: #172033;
+  box-shadow:
+    0 0 0 1px #172033,
+    0 12px 28px rgba(15,23,42,.08);
+}
+
+.ev-home .category-active > span {
+  background: #172033;
+  color: #ffffff;
+}
+
+/* ---------- Featured event cards ---------- */
+
+.ev-home .event-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 24px;
+}
+
+.ev-home .event-card {
+  width: 100%;
+  max-width: 440px;
+  color: var(--text);
+}
+
+.ev-home .event-info {
+  padding: 22px;
+}
+
+.ev-home .event-info h3 {
+  margin-bottom: 6px;
+  color: var(--text);
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: -.03em;
+}
+
+.ev-home .event-info p {
+  color: var(--muted);
+  font-size: .91rem;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.ev-home .event-info p .icon {
+  flex-shrink: 0;
+}
+
+.ev-home .event-category {
+  background: rgba(8,15,30,.8);
+  color: #ffffff;
+}
+
+.ev-home .event-bottom {
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.ev-home .event-bottom small {
+  font-size: .78rem;
+  font-weight: 500;
+}
+
+.ev-home .event-bottom strong {
+  color: var(--text);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+
+.ev-home .event-button,
+.ev-home .primary-button {
+  background: #172033;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.ev-home .event-button:hover,
+.ev-home .primary-button:hover {
+  background: #f5a524;
+  color: #172033;
+}
+
+.ev-home .empty-events {
+  color: var(--text);
+}
+
+.ev-home .empty-events h3 {
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+
+.ev-home .empty-events p {
+  color: var(--muted);
+}
+
+/* ---------- Call to action ---------- */
+
+.ev-home .cta-content {
+  border: 1px solid rgba(255,255,255,.28);
+  background: rgba(255,255,255,.13);
+
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.3),
+    0 16px 40px rgba(0,0,0,.15);
+}
+
+.ev-home .cta-content h2 {
+  color: #ffffff;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -.04em;
+}
+
+.ev-home .cta-content p {
+  color: #e2e8f0;
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.ev-home .cta-content .accent-button {
+  margin-top: 10px;
+  background: #f5a524;
+  color: #172033;
+  font-weight: 800;
+}
+
+.ev-home .cta-content .accent-button:hover {
+  background: #ffbb47;
+}
+
+/* ---------- Dark mode ---------- */
+
+html[data-theme="dark"] .ev-home .category-item > span {
+  background: rgba(245,165,36,.12);
+  color: #f5a524;
+}
+
+html[data-theme="dark"] .ev-home .category-active {
+  border-color: #f5a524;
+  box-shadow: 0 0 0 1px #f5a524;
+}
+
+html[data-theme="dark"] .ev-home .category-active > span {
+  background: #f5a524;
+  color: #172033;
+}
+
+html[data-theme="dark"] .ev-home .event-button,
+html[data-theme="dark"] .ev-home .primary-button {
+  background: #f5a524;
+  color: #172033;
+}
+
+html[data-theme="dark"] .ev-home .event-button:hover,
+html[data-theme="dark"] .ev-home .primary-button:hover {
+  background: #ffbc48;
+}
+
+html[data-theme="dark"] .ev-home .section-heading .eyebrow,
+html[data-theme="dark"] .ev-home .text-link {
+  color: #ffc258;
+}
+
+/* ---------- Responsive layout ---------- */
+
+@media (max-width: 960px) {
+  .ev-home .hero-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    padding: 56px 24px 72px;
+  }
+
+  .ev-home .ticket {
+    width: 100%;
+    max-width: 520px;
+  }
+}
+
+@media (max-width: 620px) {
+  .ev-home .hero-content {
+    padding: 48px 18px 60px;
+  }
+
+  .ev-home .hero h1 {
+    font-size: clamp(2.4rem, 10vw, 3.4rem);
+  }
+
+  .ev-home .hero-text > p {
+    font-size: .96rem;
+  }
+
+  .ev-home .hero-search {
+    flex-direction: column;
+    align-items: stretch;
+    border-radius: 20px;
+  }
+
+  .ev-home .search-field {
+    padding: 0 12px;
+  }
+
+  .ev-home .hero-search button {
+    width: 100%;
+    border-radius: 14px;
+  }
+
+  .ev-home .ticket-image {
+    height: 160px;
+    aspect-ratio: auto;
+  }
+
+  .ev-home .ticket-body,
+  .ev-home .ticket-stub {
+    padding: 18px;
+  }
+
+  .ev-home .ticket-body h2 {
+    font-size: 1.25rem;
+  }
+
+  .ev-home .countdown {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .ev-home .countdown > div {
+    padding: 12px 2px;
+    border-radius: 12px;
+  }
+
+  .ev-home .countdown strong {
+    font-size: 1.4rem;
+  }
+
+  .ev-home .countdown span {
+    font-size: .6rem;
+  }
+
+  .ev-home .section-container {
+    padding-inline: 16px;
+  }
+
+  .ev-home .categories-section {
+    padding-top: 50px;
+  }
+
+  .ev-home .category-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .ev-home .category-item {
+    padding: 14px;
+    overflow-wrap: anywhere;
+    font-size: .9rem;
+  }
+
+  .ev-home .category-item small {
+    font-size: .76rem;
+  }
+
+  .ev-home .event-info {
+    padding: 18px;
+  }
+
+  .ev-home .event-card {
+    max-width: none;
+  }
+
+  .ev-home .cta-section {
+    padding: 55px 16px;
+  }
+
+  .ev-home .cta-content {
+    padding: 36px 18px;
+  }
+}
+
+/* ---------- Glass fallback ---------- */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ev-home .ticket,
+  .ev-home .hero-search,
+  .ev-home .cta-content {
+    background: rgba(24,34,48,.85);
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-home .ticker-track {
+    animation: none;
+  }
+
+  .ev-home .event-card,
+  .ev-home .category-item,
+  .ev-home .hero-search button {
+    transition: none;
+  }
+}
+
+`;
+
+/* ---------- Homepage image ---------- */
 
 const bannerImage = "photo-1511578314322-379afb476865";
 
-const events = [
+/* ---------- Default event information ---------- */
+
+const defaultEvents = [
   {
     id: 1,
-    title: "Future Tech Summit 2026",
+    title: "Future Tech Summit 2027",
     category: "Technology",
-    date: "2026-12-15",
+    date: "2027-02-15",
+    time: "10:00:00",
     location: "Lahore, Pakistan",
     price: "Rs. 2,500",
     image: "photo-1519389950473-47ba0277781c",
@@ -25,7 +739,8 @@ const events = [
     id: 2,
     title: "The Grand Music Festival",
     category: "Music",
-    date: "2026-12-20",
+    date: "2027-02-28",
+    time: "18:00:00",
     location: "Islamabad, Pakistan",
     price: "Rs. 1,500",
     image: "photo-1459749411175-04bf5292ceea",
@@ -34,28 +749,50 @@ const events = [
     id: 3,
     title: "Business Leaders Conference",
     category: "Business",
-    date: "2026-12-25",
+    date: "2027-03-15",
+    time: "09:00:00",
     location: "Karachi, Pakistan",
     price: "Rs. 3,000",
     image: "photo-1556761175-b413da4baf72",
   },
 ];
 
+/* ---------- Categories ---------- */
+
 const categories = [
-  { name: "All Events", note: "Everything coming up", icon: "grid" },
-  { name: "Technology", note: "Summits and meetups", icon: "chip" },
-  { name: "Music", note: "Concerts and festivals", icon: "music" },
-  { name: "Business", note: "Conferences and networking", icon: "briefcase" },
-  { name: "Sports", note: "Matches and tournaments", icon: "trophy" },
-  { name: "Arts", note: "Exhibitions and shows", icon: "palette" },
+  {
+    name: "All Events",
+    note: "Everything coming up",
+    icon: "grid",
+  },
+  {
+    name: "Technology",
+    note: "Summits and meetups",
+    icon: "chip",
+  },
+  {
+    name: "Music",
+    note: "Concerts and festivals",
+    icon: "music",
+  },
+  {
+    name: "Business",
+    note: "Conferences and networking",
+    icon: "briefcase",
+  },
+  {
+    name: "Sports",
+    note: "Matches and tournaments",
+    icon: "trophy",
+  },
+  {
+    name: "Arts",
+    note: "Exhibitions and shows",
+    icon: "palette",
+  },
 ];
 
-const navLinks = [
-  { label: "Home", href: "/" },
-  { label: "Explore Events", href: "/events" },
-  { label: "About Us", href: "/about" },
-  { label: "Contact", href: "/contact" },
-];
+/* ---------- Moving strip ---------- */
 
 const tickerItems = [
   "Tech summits",
@@ -65,37 +802,114 @@ const tickerItems = [
   "Art exhibitions",
 ];
 
-/* ---------- Helpers ---------- */
+/* ---------- Image helper ---------- */
 
 const photo = (id, width) =>
-  `url(https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=80)`;
+  `url(https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85)`;
 
-const formatDate = (date) =>
-  new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+/* ---------- Pakistan date and time ---------- */
 
-/* ---------- Icons and logo ---------- */
+function getEventStart(event) {
+  return Date.parse(
+    `${event.date}T${event.time}+05:00`
+  );
+}
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Karachi",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+function EventDate({ event }) {
+  const timestamp = getEventStart(event);
+
+  return (
+    <time dateTime={new Date(timestamp).toISOString()}>
+      {dateFormatter.format(timestamp)} PKT
+    </time>
+  );
+}
+
+/* ---------- Supabase synchronization ---------- */
+
+function prepareSchedule(rows) {
+  return defaultEvents
+    .map((item) => {
+      const row = rows.find(
+        (record) => Number(record.id) === item.id
+      );
+
+      if (!row?.event_date || !row.event_time) {
+        return item;
+      }
+
+      const updatedEvent = {
+        ...item,
+        title: row.title || item.title,
+        date: row.event_date,
+        time: row.event_time,
+        location: row.location || item.location,
+
+        price:
+          row.price !== null &&
+          row.price !== undefined &&
+          Number.isFinite(Number(row.price))
+            ? `Rs. ${Number(row.price).toLocaleString("en-PK")}`
+            : item.price,
+      };
+
+      return Number.isFinite(getEventStart(updatedEvent))
+        ? updatedEvent
+        : item;
+    })
+    .sort(
+      (a, b) => getEventStart(a) - getEventStart(b)
+    );
+}
+
+/* ---------- Icons ---------- */
 
 const iconPaths = {
-  grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-  chip: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
-  music: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
-  briefcase: "M3 8h18v12H3zM9 8V5h6v3M3 13h18",
-  trophy: "M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v4M8 20h8",
-  palette: "M12 3a9 9 0 1 0 0 18c2 0 2-1.5 1.5-2.5S13 16 15 16h2a4 4 0 0 0 4-4c0-5-4-9-9-9zM7.5 11h.01M10 7.5h.01M15 7.5h.01",
-  search: "M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM20 20l-4-4",
-  calendar: "M4 6h16v15H4zM4 11h16M8 3v5M16 3v5",
-  pin: "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
-  heart: "M12 20S4 15 4 9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.500C20 15 12 20 12 20z",
-  arrow: "M5 12h14M13 6l6 6-6 6",
-  menu: "M4 7h16M4 12h16M4 17h16",
-  close: "M6 6l12 12M18 6L6 18",
-  mail: "M3 6h18v12H3zM3 7l9 6 9-6",
-  sun: "M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M5.64 18.36l1.42-1.42M16.94 7.06l1.42-1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
-  moon: "M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5z",
+  grid:
+    "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+
+  chip:
+    "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
+
+  music:
+    "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+
+  briefcase:
+    "M3 8h18v12H3zM9 8V5h6v3M3 13h18",
+
+  trophy:
+    "M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v4M8 20h8",
+
+  palette:
+    "M12 3a9 9 0 1 0 0 18c2 0 2-1.5 1.5-2.5S13 16 15 16h2a4 4 0 0 0 4-4c0-5-4-9-9-9zM7.5 11h.01M10 7.5h.01M15 7.5h.01",
+
+  search:
+    "M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM20 20l-4-4",
+
+  calendar:
+    "M4 6h16v15H4zM4 11h16M8 3v5M16 3v5",
+
+  pin:
+    "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+
+  heart:
+    "M12 20S4 15 4 9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15 12 20 12 20z",
+
+  arrow:
+    "M5 12h14M13 6l6 6-6 6",
+
+  mail:
+    "M3 6h18v12H3zM3 7l9 6 9-6",
 };
 
 function Icon({ name, size = 18 }) {
@@ -117,209 +931,435 @@ function Icon({ name, size = 18 }) {
   );
 }
 
+/* ---------- Footer logo ---------- */
+
 function Logo() {
   return (
-    <Link href="/" className="logo" aria-label="Eventous home">
-      <svg width="48" height="48" viewBox="4 4 32 32" aria-hidden="true">
-        <rect x="4" y="4" width="32" height="32" rx="9" fill="#172033" />
+    <Link
+      href="/"
+      className="logo"
+      aria-label="Eventous home"
+    >
+      <svg
+        width="48"
+        height="48"
+        viewBox="4 4 32 32"
+        aria-hidden="true"
+      >
+        <rect
+          x="4"
+          y="4"
+          width="32"
+          height="32"
+          rx="9"
+          fill="#172033"
+        />
+
         <path
           d="M8 12h24v5a3 3 0 0 0 0 6v5H8v-5a3 3 0 0 0 0-6z"
           fill="#ffffff"
         />
+
         <path
-          d="M20 14.500l1.600 3.900 3.900 1.600-3.900 1.600L20 25.500l-1.600-3.900-3.900-1.600 3.900-1.600z"
+          d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6L20 25.5l-1.6-3.9-3.9-1.6 3.9-1.6z"
           fill="#f5a524"
         />
       </svg>
+
       <span>Eventous</span>
     </Link>
   );
 }
 
-/* ---------- Theme button ---------- */
+/* ---------- Featured ticket and countdown ---------- */
 
-function ThemeButton({ theme, toggleTheme, mobile = false }) {
-  return (
-    <button
-      type="button"
-      className={`theme-toggle ${mobile ? "mobile-theme-toggle" : ""}`}
-      onClick={toggleTheme}
-      aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
-      title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
-    >
-      <Icon name={theme === "light" ? "moon" : "sun"} size={20} />
-      {mobile && (
-        <span>{theme === "light" ? "Dark mode" : "Light mode"}</span>
-      )}
-    </button>
-  );
-}
-
-/* ---------- Small components ---------- */
-
-function Countdown() {
+function FeaturedTicket({ event }) {
   const [now, setNow] = useState(null);
 
   useEffect(() => {
-    const tick = () => setNow(Date.now());
+    if (!event) return;
+
+    const tick = () => {
+      setNow(Date.now());
+    };
+
     tick();
+
     const timer = setInterval(tick, 1000);
+
     return () => clearInterval(timer);
-  }, []);
+  }, [event]);
 
-  if (!now) return <div className="countdown" />;
+  if (!event) {
+    return (
+      <aside className="ticket ticket-empty">
 
-  const next = events.find(
-    (event) => new Date(`${event.date}T00:00:00`).getTime() > now
-  );
+        <h2>More events coming soon</h2>
 
-  if (!next) return null;
+        <Link href="/events">
+          Browse all events
+          <Icon name="arrow" />
+        </Link>
 
-  const left = new Date(`${next.date}T00:00:00`).getTime() - now;
+      </aside>
+    );
+  }
+
+  const seconds =
+    now === null
+      ? 0
+      : Math.max(
+          0,
+          Math.ceil((getEventStart(event) - now) / 1000)
+        );
 
   const units = [
-    ["Days", Math.floor(left / 86400000)],
-    ["Hours", Math.floor(left / 3600000) % 24],
-    ["Mins", Math.floor(left / 60000) % 60],
-    ["Secs", Math.floor(left / 1000) % 60],
+    ["Days", Math.floor(seconds / 86400)],
+    ["Hours", Math.floor(seconds / 3600) % 24],
+    ["Mins", Math.floor(seconds / 60) % 60],
+    ["Secs", seconds % 60],
   ];
 
   return (
-    <div className="countdown">
-      {units.map(([label, value]) => (
-        <div key={label}>
-          <strong>{String(value).padStart(2, "0")}</strong>
-          <span>{label}</span>
+    <aside className="ticket">
+
+      {/* Featured image */}
+
+      <div
+        className="ticket-image"
+        role="img"
+        aria-label={event.title}
+        style={{
+          backgroundImage: photo(event.image, 900),
+        }}
+      />
+
+      {/* Featured information */}
+
+      <div className="ticket-body">
+
+        <span className="eyebrow">
+          Featured event
+        </span>
+
+        <h2>
+          <Link href={`/events/${event.id}`}>
+            {event.title}
+          </Link>
+        </h2>
+
+        <p>
+          <Icon name="pin" size={18} />
+          {event.location}
+        </p>
+
+        <p>
+          <Icon name="calendar" size={18} />
+          <EventDate event={event} />
+        </p>
+
+      </div>
+
+      {/* Live countdown */}
+
+      <div className="ticket-stub">
+
+        <span>Next event starts in</span>
+
+        <div
+          className="countdown"
+          role="timer"
+          aria-label="Time until the next event"
+        >
+          {units.map(([label, value]) => (
+            <div key={label}>
+
+              <strong>
+                {now === null
+                  ? "--"
+                  : String(value).padStart(2, "0")}
+              </strong>
+
+              <span>{label}</span>
+
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
+
+      </div>
+
+    </aside>
   );
 }
+
+/* ---------- Event card ---------- */
 
 function EventCard({ event, isSaved, onSave }) {
   return (
     <article className="event-card">
+
       <div className="event-media">
+
         <div
           className="event-image"
           role="img"
           aria-label={event.title}
-          style={{ backgroundImage: photo(event.image, 900) }}
+          style={{
+            backgroundImage: photo(event.image, 900),
+          }}
         />
 
-        <span className="event-category">{event.category}</span>
+        <span className="event-category">
+          {event.category}
+        </span>
 
         <button
           type="button"
-          className={`favorite-button ${isSaved ? "is-saved" : ""}`}
+          className={`favorite-button ${
+            isSaved ? "is-saved" : ""
+          }`}
           onClick={onSave}
           aria-label={`Save ${event.title}`}
           aria-pressed={isSaved}
+          title={
+            isSaved
+              ? "Remove from favorites"
+              : "Save to favorites"
+          }
         >
           <Icon name="heart" size={22} />
         </button>
+
       </div>
 
       <div className="event-info">
+
         <h3>{event.title}</h3>
 
         <p>
-          <Icon name="calendar" size={18} /> {formatDate(event.date)}
+          <Icon name="calendar" size={18} />
+          <EventDate event={event} />
         </p>
 
         <p>
-          <Icon name="pin" size={18} /> {event.location}
+          <Icon name="pin" size={18} />
+          {event.location}
         </p>
 
         <div className="event-bottom">
+
           <div>
             <small>Starting from</small>
             <strong>{event.price}</strong>
           </div>
 
-          <Link href={`/events/${event.id}`} className="event-button">
-            View details <Icon name="arrow" size={18} />
+          <Link
+            href={`/events/${event.id}`}
+            className="event-button"
+            aria-label={`View details for ${event.title}`}
+          >
+            View details
+            <Icon name="arrow" size={18} />
           </Link>
+
         </div>
+
       </div>
+
     </article>
   );
 }
 
-/* ---------- Page ---------- */
+/* ---------- Homepage ---------- */
 
 export default function Home() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState("All Events");
+  const [activeCategory, setActiveCategory] =
+    useState("All Events");
+
   const [search, setSearch] = useState("");
+
   const [saved, setSaved] = useState([]);
-  const [theme, setTheme] = useState("light");
 
-  // Load the previously selected theme.
+  const [events, setEvents] = useState(defaultEvents);
+
+  const [cutoff, setCutoff] = useState(0);
+
+  /* ---------- Fetch events from Supabase ---------- */
+
   useEffect(() => {
-    const savedTheme = localStorage.getItem("eventous-theme") || "light";
+    let active = true;
 
-    setTheme(savedTheme);
-    document.documentElement.setAttribute("data-theme", savedTheme);
+    async function loadEvents() {
+      try {
+        const { data, error } = await supabase
+          .from("events")
+          .select(
+            "id, title, event_date, event_time, location, price"
+          )
+          .in("id", [1, 2, 3]);
+
+        if (error) {
+          throw error;
+        }
+
+        if (active && data?.length) {
+          setEvents(prepareSchedule(data));
+        }
+      } catch (error) {
+        console.warn(
+          "Unable to load event schedule. Using fallback information.",
+          error.message
+        );
+      }
+    }
+
+    loadEvents();
+
+    window.addEventListener("focus", loadEvents);
+
+    return () => {
+      active = false;
+
+      window.removeEventListener(
+        "focus",
+        loadEvents
+      );
+    };
   }, []);
 
-  // Switch between light and dark themes.
-  const toggleTheme = () => {
-    const newTheme = theme === "light" ? "dark" : "light";
+  /* ---------- Automatically update upcoming events ---------- */
 
-    setTheme(newTheme);
-    document.documentElement.setAttribute("data-theme", newTheme);
-    localStorage.setItem("eventous-theme", newTheme);
-  };
-
-  // Fade sections in as the visitor scrolls to them.
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.dataset.visible = "true";
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.1 }
+    let timer;
+
+    const refresh = () => {
+      clearTimeout(timer);
+
+      const now = Date.now();
+
+      setCutoff(now);
+
+      const nextEvent = events.find(
+        (event) => getEventStart(event) > now
+      );
+
+      if (nextEvent) {
+        const remaining =
+          getEventStart(nextEvent) - now;
+
+        timer = setTimeout(
+          refresh,
+          Math.min(remaining, 60000)
+        );
+      }
+    };
+
+    refresh();
+
+    document.addEventListener(
+      "visibilitychange",
+      refresh
     );
 
-    document.querySelectorAll(".reveal").forEach((el) => {
-      observer.observe(el);
-    });
+    return () => {
+      clearTimeout(timer);
 
-    return () => observer.disconnect();
+      document.removeEventListener(
+        "visibilitychange",
+        refresh
+      );
+    };
+  }, [events]);
+
+  /* ---------- Load saved favorites ---------- */
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(
+        "eventous-favorites"
+      );
+
+      if (stored) {
+        const favorites = JSON.parse(stored);
+
+        if (Array.isArray(favorites)) {
+          setSaved(favorites);
+        }
+      }
+    } catch {
+      console.warn("Unable to load favorites.");
+    }
   }, []);
+
+  /* ---------- Upcoming events ---------- */
+
+  const upcomingEvents = events.filter(
+    (event) => getEventStart(event) > cutoff
+  );
+
+  /* ---------- Search and filtering ---------- */
 
   const query = search.trim().toLowerCase();
 
-  const filteredEvents = events.filter((event) => {
-    const matchesCategory =
-      activeCategory === "All Events" || event.category === activeCategory;
+  const filteredEvents = upcomingEvents.filter(
+    (event) => {
+      const matchesCategory =
+        activeCategory === "All Events" ||
+        event.category === activeCategory;
 
-    const matchesSearch =
-      event.title.toLowerCase().includes(query) ||
-      event.location.toLowerCase().includes(query);
+      const matchesSearch =
+        event.title.toLowerCase().includes(query) ||
+        event.category.toLowerCase().includes(query) ||
+        event.location.toLowerCase().includes(query);
 
-    return matchesCategory && matchesSearch;
-  });
+      return matchesCategory && matchesSearch;
+    }
+  );
 
-  const toggleSaved = (id) =>
-    setSaved((list) =>
-      list.includes(id)
-        ? list.filter((item) => item !== id)
-        : [...list, id]
-    );
+  /* ---------- Save favorites ---------- */
+
+  const toggleSaved = (id) => {
+    const updatedFavorites = saved.includes(id)
+      ? saved.filter((item) => item !== id)
+      : [...saved, id];
+
+    setSaved(updatedFavorites);
+
+    try {
+      localStorage.setItem(
+        "eventous-favorites",
+        JSON.stringify(updatedFavorites)
+      );
+    } catch {
+      console.warn("Unable to store favorites.");
+    }
+  };
+
+  /* ---------- Search navigation ---------- */
 
   const showResults = (e) => {
     e.preventDefault();
 
     document
       .getElementById("featured-events")
-      ?.scrollIntoView({ behavior: "smooth" });
+      ?.scrollIntoView({
+        block: "start",
+      });
   };
+
+  /* ---------- Category selection ---------- */
+
+  const selectCategory = (category) => {
+    setActiveCategory(category);
+
+    document
+      .getElementById("featured-events")
+      ?.scrollIntoView({
+        block: "start",
+      });
+  };
+
+  /* ---------- Reset filters ---------- */
 
   const clearFilters = () => {
     setSearch("");
@@ -327,476 +1367,407 @@ export default function Home() {
   };
 
   return (
-    <main className={font.className}>
-      {/* Theme styles */}
-      <style jsx global>{`
-        :root[data-theme="light"] {
-          color-scheme: light;
-          --bg: #ffffff;
-          --text: #172033;
-          --muted: #64748b;
-          --link: #b7791f;
-          --primary: #172033;
-          --primary-hover: #334155;
-          --rule: rgba(15, 23, 42, 0.12);
-          --glass-bg: rgba(255, 255, 255, 0.92);
-          --glass-strong: #ffffff;
-          --glass-border: rgba(15, 23, 42, 0.1);
-          --glass-hi: rgba(255, 255, 255, 0.95);
-          --glass-ring: rgba(15, 23, 42, 0.04);
-          --glass-shadow: rgba(15, 23, 42, 0.1);
-          --page-overlay: rgba(255, 255, 255, 0.96);
-        }
+    <div className={font.className}>
 
-        :root[data-theme="dark"] {
-          color-scheme: dark;
-          --bg: #0b0f19;
-          --text: #f1f5f9;
-          --muted: #a1aab9;
-          --link: #f5b942;
-          --primary: #d69b2d;
-          --primary-hover: #edb94f;
-          --rule: rgba(255, 255, 255, 0.12);
-          --glass-bg: rgba(25, 32, 46, 0.9);
-          --glass-strong: #19202e;
-          --glass-border: rgba(255, 255, 255, 0.12);
-          --glass-hi: rgba(255, 255, 255, 0.08);
-          --glass-ring: rgba(255, 255, 255, 0.04);
-          --glass-shadow: rgba(0, 0, 0, 0.35);
-          --page-overlay: rgba(11, 15, 25, 0.96);
-        }
+      <style>{homeStyles}</style>
 
-        html,
-        body {
-          background: var(--bg);
-          color: var(--text);
-          transition: background 0.25s ease, color 0.25s ease;
-        }
+      {/* Shared navbar */}
 
-        .theme-toggle {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          width: 42px;
-          height: 42px;
-          padding: 0;
-          border: 1px solid var(--glass-border);
-          border-radius: 50%;
-          background: var(--glass-bg);
-          color: var(--text);
-          cursor: pointer;
-          transition: 0.2s ease;
-        }
+      <Navbar />
 
-        .theme-toggle:hover {
-          transform: translateY(-2px);
-          background: var(--primary);
-          color: #ffffff;
-        }
+      <main className="ev-home">
 
-        .mobile-theme-toggle {
-          display: none;
-        }
+        {/* Hero section */}
 
-        /* Light mode glass navbar */
+        <header className="hero">
 
-        :root[data-theme="light"] .navbar {
-          background: rgba(255, 255, 255, 0.78);
-          color: #172033;
-          border: 1px solid rgba(255, 255, 255, 0.55);
-          backdrop-filter: blur(18px);
-          -webkit-backdrop-filter: blur(18px);
-          box-shadow: 0 8px 30px rgba(23, 32, 51, 0.08);
-        }
+          <div
+            className="hero-photo"
+            style={{
+              backgroundImage: photo(
+                bannerImage,
+                1800
+              ),
+            }}
+          />
 
-        :root[data-theme="light"] .nav-links a,
-        :root[data-theme="light"] .login-link {
-          color: #334155;
-        }
+          <div className="hero-content">
 
-        :root[data-theme="light"] .nav-links a:hover,
-        :root[data-theme="light"] .login-link:hover {
-          background: rgba(15, 23, 42, 0.07);
-          color: #111827;
-        }
+            {/* Left content */}
 
-        :root[data-theme="light"] .menu-toggle {
-          color: #172033;
-        }
+            <div className="hero-text">
 
-        :root[data-theme="light"] .category-item,
-        :root[data-theme="light"] .event-card,
-        :root[data-theme="light"] .empty-events {
-          color: #172033;
-        }
+              <div className="hero-badge">
+                <Icon name="pin" size={16} />
+                Events across Pakistan
+              </div>
 
-        :root[data-theme="dark"] .category-item,
-        :root[data-theme="dark"] .event-card,
-        :root[data-theme="dark"] .empty-events {
-          color: #f1f5f9;
-        }
-
-        :root[data-theme="dark"] .section-heading,
-        :root[data-theme="dark"] .event-info {
-          color: #f1f5f9;
-        }
-
-        /* Dark mode glass navbar */
-
-        :root[data-theme="dark"] .navbar {
-          background: rgba(16, 23, 37, 0.78);
-          color: #f1f5f9;
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          backdrop-filter: blur(18px);
-          -webkit-backdrop-filter: blur(18px);
-          box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
-        }
-
-        :root[data-theme="dark"] .nav-links a,
-        :root[data-theme="dark"] .login-link {
-          color: #e2e8f0;
-        }
-
-        :root[data-theme="dark"] .nav-links a:hover,
-        :root[data-theme="dark"] .login-link:hover {
-          background: rgba(255, 255, 255, 0.1);
-        }
-
-        :root[data-theme="dark"] .menu-toggle {
-          color: #f1f5f9;
-        }
-
-        :root[data-theme="dark"] .search-field input {
-          color: #ffffff;
-        }
-
-        :root[data-theme="dark"] .search-field input::placeholder {
-          color: rgba(255, 255, 255, 0.7);
-        }
-
-        :root[data-theme="dark"] .browse-area {
-          background-color: #0b0f19;
-        }
-
-        :root[data-theme="light"] .browse-area {
-          background-color: #ffffff;
-        }
-
-        :root[data-theme="light"] .footer {
-          background: #172033;
-        }
-
-        :root[data-theme="dark"] .footer {
-          background: #070a11;
-        }
-
-        @media (max-width: 860px) {
-          .mobile-theme-toggle {
-            display: inline-flex;
-            width: 100%;
-            height: auto;
-            justify-content: flex-start;
-            padding: 12px 14px;
-            border-radius: 12px;
-            background: transparent;
-            color: inherit;
-          }
-
-          :root[data-theme="light"] .nav-links {
-            background: #ffffff;
-            border-color: rgba(15, 23, 42, 0.12);
-          }
-
-          :root[data-theme="light"] .nav-links .mobile-theme-toggle {
-            color: #172033;
-          }
-
-          :root[data-theme="dark"] .nav-links {
-            background: #19202e;
-            border-color: rgba(255, 255, 255, 0.12);
-          }
-
-          :root[data-theme="dark"] .nav-links .mobile-theme-toggle {
-            color: #f1f5f9;
-          }
-        }
-      `}</style>
-
-      {/* Navigation */}
-      <nav className="navbar">
-        <div className="nav-container">
-          <Logo />
-
-          <div className={`nav-links ${menuOpen ? "nav-open" : ""}`}>
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMenuOpen(false)}
-              >
-                {link.label}
-              </Link>
-            ))}
-
-            <ThemeButton
-              theme={theme}
-              toggleTheme={toggleTheme}
-              mobile={true}
-            />
-
-            <Link href="/login" className="mobile-only">
-              Log in
-            </Link>
-
-            <Link href="/register" className="mobile-only">
-              Get started
-            </Link>
-          </div>
-
-          <div className="nav-actions">
-            <ThemeButton theme={theme} toggleTheme={toggleTheme} />
-
-            <Link href="/login" className="login-link">
-              Log in
-            </Link>
-
-            <Link href="/register" className="primary-button">
-              Get started
-            </Link>
-          </div>
-
-          <button
-            type="button"
-            className="menu-toggle"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={menuOpen}
-          >
-            <Icon name={menuOpen ? "close" : "menu"} size={26} />
-          </button>
-        </div>
-      </nav>
-
-      {/* Hero */}
-      <header className="hero">
-        <div
-          className="hero-photo"
-          style={{ backgroundImage: photo(bannerImage, 1800) }}
-        />
-
-        <div className="hero-content">
-          <div className="hero-text">
-            <div className="hero-badge">
-              <Icon name="pin" size={16} />
-              Events across Pakistan
-            </div>
-
-            <h1>
-              Find your next
-              <br />
-              <span>event.</span>
-            </h1>
-
-            <p>
-              Browse concerts, tech summits, business conferences, sports and
-              art exhibitions, and save the ones you want to attend.
-            </p>
-
-            <form className="hero-search" onSubmit={showResults}>
-              <label className="search-field">
-                <Icon name="search" size={20} />
-
-                <input
-                  type="search"
-                  placeholder="Search by event or city"
-                  aria-label="Search by event or city"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </label>
-
-              <button type="submit" className="accent-button">
-                Search events
-              </button>
-            </form>
-          </div>
-
-          <aside className="ticket">
-            <div
-              className="ticket-image"
-              style={{ backgroundImage: photo(events[0].image, 700) }}
-            />
-
-            <div className="ticket-body">
-              <span className="eyebrow">Featured event</span>
-              <h2>{events[0].title}</h2>
+              <h1>
+                Find your next
+                <br />
+                <span>event.</span>
+              </h1>
 
               <p>
-                <Icon name="pin" size={18} /> {events[0].location}
+                Browse concerts, tech summits, business
+                conferences, sports and art exhibitions,
+                and save the ones you want to attend.
               </p>
-            </div>
 
-            <div className="ticket-stub">
-              <span>Next event starts in</span>
-              <Countdown />
-            </div>
-          </aside>
-        </div>
-      </header>
+              {/* Search bar */}
 
-      {/* Moving strip of event types */}
-      <div className="ticker" aria-hidden="true">
-        <div className="ticker-track">
-          {[0, 1].map((copy) => (
-            <div className="ticker-group" key={copy}>
-              {tickerItems.map((item) => (
-                <span key={item}>{item}</span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
+              <form
+                className="hero-search"
+                onSubmit={showResults}
+                role="search"
+              >
 
-      {/* Categories and featured events */}
-      <div
-        className="browse-area"
-        style={{ backgroundImage: photo(bannerImage, 1600) }}
-      >
-        {/* Categories */}
-        <section className="categories-section">
-          <div className="section-container reveal">
-            <div className="section-heading">
-              <div>
-                <span className="eyebrow">Browse by interest</span>
-                <h2>Event categories</h2>
-                <p>
-                  Pick a category and the featured events below update right
-                  away.
-                </p>
-              </div>
-            </div>
+                <label className="search-field">
 
-            <div className="category-list">
-              {categories.map((category) => (
+                  <Icon name="search" size={20} />
+
+                  <input
+                    type="search"
+                    placeholder="Search by event or city"
+                    aria-label="Search by event or city"
+                    value={search}
+                    onChange={(e) =>
+                      setSearch(e.target.value)
+                    }
+                  />
+
+                </label>
+
                 <button
-                  type="button"
-                  key={category.name}
-                  className={`category-item ${
-                    activeCategory === category.name ? "category-active" : ""
-                  }`}
-                  aria-pressed={activeCategory === category.name}
-                  onClick={() => setActiveCategory(category.name)}
+                  type="submit"
+                  className="accent-button"
                 >
-                  <span>
-                    <Icon name={category.icon} size={30} />
+                  Search events
+                </button>
+
+              </form>
+
+            </div>
+
+            {/* Right glass featured ticket */}
+
+            <FeaturedTicket
+              event={upcomingEvents[0]}
+            />
+
+          </div>
+
+        </header>
+
+        {/* Moving event strip */}
+
+        <div
+          className="ticker"
+          aria-hidden="true"
+        >
+
+          <div className="ticker-track">
+
+            {[0, 1].map((copy) => (
+              <div
+                className="ticker-group"
+                key={copy}
+              >
+                {tickerItems.map((item) => (
+                  <span key={item}>
+                    {item}
+                  </span>
+                ))}
+              </div>
+            ))}
+
+          </div>
+
+        </div>
+
+        {/* Event browsing area */}
+
+        <div className="browse-area">
+
+          {/* Categories */}
+
+          <section className="categories-section">
+
+            <div className="section-container">
+
+              <div className="section-heading">
+
+                <div>
+
+                  <span className="eyebrow">
+                    Browse by interest
                   </span>
 
-                  {category.name}
-                  <small>{category.note}</small>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
+                  <h2>Event Categories</h2>
 
-        {/* Featured events */}
-        <section className="events-section" id="featured-events">
-          <div className="section-container reveal">
-            <div className="section-heading">
-              <div>
-                <span className="eyebrow">Coming up</span>
-                <h2>Featured events</h2>
-                <p>Upcoming events from across Pakistan.</p>
+                  <p>
+                    Explore events that match your interests.
+                  </p>
+
+                </div>
+
               </div>
 
-              <Link href="/events" className="text-link">
-                View all events <Icon name="arrow" size={18} />
-              </Link>
-            </div>
+              <div
+                className="category-list"
+                role="group"
+                aria-label="Filter events by category"
+              >
 
-            <div className="event-grid">
-              {filteredEvents.map((event) => (
-                <EventCard
-                  key={event.id}
-                  event={event}
-                  isSaved={saved.includes(event.id)}
-                  onSave={() => toggleSaved(event.id)}
-                />
-              ))}
-
-              {filteredEvents.length === 0 && (
-                <div className="empty-events">
-                  <h3>No events found</h3>
-                  <p>Try a different search or category.</p>
-
+                {categories.map((category) => (
                   <button
                     type="button"
-                    className="primary-button"
-                    onClick={clearFilters}
+                    key={category.name}
+                    className={`category-item ${
+                      activeCategory === category.name
+                        ? "category-active"
+                        : ""
+                    }`}
+                    aria-pressed={
+                      activeCategory === category.name
+                    }
+                    onClick={() =>
+                      selectCategory(category.name)
+                    }
                   >
-                    Show all events
+
+                    <span>
+                      <Icon
+                        name={category.icon}
+                        size={28}
+                      />
+                    </span>
+
+                    {category.name}
+
+                    <small>
+                      {category.note}
+                    </small>
+
                   </button>
-                </div>
-              )}
+                ))}
+
+              </div>
+
             </div>
-          </div>
-        </section>
-      </div>
 
-      {/* Call to action */}
-      <section
-        className="cta-section"
-        style={{ backgroundImage: photo(events[1].image, 1600) }}
-      >
-        <div className="cta-content reveal">
-          <h2>Host your own event</h2>
-          <p>Create an account to list your event on Eventous.</p>
+          </section>
 
-          <Link href="/register" className="accent-button">
-            Get started <Icon name="arrow" size={18} />
-          </Link>
+          {/* Featured events */}
+
+          <section
+            className="events-section"
+            id="featured-events"
+          >
+
+            <div className="section-container">
+
+              <div className="section-heading">
+
+                <div>
+
+                  <span className="eyebrow">
+                    Coming up
+                  </span>
+
+                  <h2>Featured Events</h2>
+
+                  <p>
+                    Upcoming events from across Pakistan.
+                  </p>
+
+                </div>
+
+                <Link
+                  href="/events"
+                  className="text-link"
+                >
+                  View all events
+                  <Icon name="arrow" size={18} />
+                </Link>
+
+              </div>
+
+              <div className="event-grid">
+
+                {filteredEvents.map((event) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    isSaved={saved.includes(event.id)}
+                    onSave={() => toggleSaved(event.id)}
+                  />
+                ))}
+
+                {/* Empty results */}
+
+                {filteredEvents.length === 0 && (
+                  <div
+                    className="empty-events"
+                    role="status"
+                  >
+
+                    <h3>
+                      {upcomingEvents.length
+                        ? "No events found"
+                        : "More events coming soon"}
+                    </h3>
+
+                    {upcomingEvents.length > 0 ? (
+                      <>
+                        <p>
+                          Try a different search or category.
+                        </p>
+
+                        <button
+                          type="button"
+                          className="primary-button"
+                          onClick={clearFilters}
+                        >
+                          Show all events
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <p>
+                          Check back soon for new events.
+                        </p>
+
+                        <Link
+                          href="/events"
+                          className="text-link"
+                        >
+                          Browse all events
+                          <Icon name="arrow" />
+                        </Link>
+                      </>
+                    )}
+
+                  </div>
+                )}
+
+              </div>
+
+            </div>
+
+          </section>
+
         </div>
-      </section>
+
+        {/* Call to action */}
+
+        <section
+          className="cta-section"
+          style={{
+            backgroundImage: photo(
+              defaultEvents[1].image,
+              1600
+            ),
+          }}
+        >
+
+          <div className="cta-content">
+
+            <h2>Host Your Own Event</h2>
+
+            <p>
+              Bring your event to a wider audience.
+              Contact our team to discuss listing your
+              event on Eventous.
+            </p>
+
+            <Link
+              href="/contact"
+              className="accent-button"
+            >
+              Contact us
+              <Icon name="arrow" size={18} />
+            </Link>
+
+          </div>
+
+        </section>
+
+      </main>
 
       {/* Footer */}
+
       <footer className="footer">
+
         <div className="footer-container">
+
           <div className="footer-brand">
+
             <Logo />
-            <p>Discover and book events across Pakistan.</p>
+
+            <p>
+              Discover, book and enjoy events that are
+              worth remembering.
+            </p>
+
           </div>
 
           <div className="footer-column">
+
             <h4>Explore</h4>
-            <Link href="/events">All events</Link>
-            <Link href="/about">About us</Link>
-            <Link href="/contact">Contact</Link>
+
+            <Link href="/events">
+              All events
+            </Link>
+
+            <Link href="/about">
+              About us
+            </Link>
+
+            <Link href="/contact">
+              Contact
+            </Link>
+
           </div>
 
           <div className="footer-column">
-            <h4>Account</h4>
-            <Link href="/login">Log in</Link>
-            <Link href="/register">Register</Link>
+
+            <h4>Information</h4>
+
+            <Link href="/terms">
+              Terms and conditions
+            </Link>
+
+            <Link href="/contact">
+              Booking support
+            </Link>
+
           </div>
 
           <div className="footer-column">
+
             <h4>Get in touch</h4>
 
             <a href="mailto:hello@eventous.com">
-              <Icon name="mail" size={18} /> hello@eventous.com
+              <Icon name="mail" size={18} />
+              hello@eventous.com
             </a>
 
             <span>
-              <Icon name="pin" size={18} /> Pakistan
+              <Icon name="pin" size={18} />
+              Pakistan
             </span>
+
           </div>
+
         </div>
 
         <div className="footer-bottom">
           © 2026 Eventous. All rights reserved.
         </div>
+
       </footer>
-    </main>
+
+    </div>
   );
 }

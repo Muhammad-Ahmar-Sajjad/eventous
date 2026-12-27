@@ -1,321 +1,765 @@
-
 "use client";
 
+import Navbar from "@/components/Navbar";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
-const font = Plus_Jakarta_Sans({ subsets: ["latin"] });
+const font = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+});
+
+/* ---------- Page styles ---------- */
 
 const pageStyles = `
-.nav-links a.is-current { color: var(--blue); }
-.nav-links a.is-current::after { transform: scaleX(1); }
 
-.details { padding-top: 28px; padding-bottom: 72px; }
-.details .text-link { margin-bottom: 20px; }
+.ed-root {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
 
-.details-banner {
+.ed-main {
+  min-height: 65vh;
+  padding: 36px 0 80px;
+}
+
+.ed-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ---------- Back navigation ---------- */
+
+.ed-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  color: var(--muted);
+  font-size: .92rem;
+  font-weight: 700;
+  transition: color .2s ease;
+}
+
+.ed-back:hover {
+  color: var(--text);
+}
+
+/* ---------- Event banner ---------- */
+
+.ed-banner {
   position: relative;
-  overflow: hidden;
+  isolation: isolate;
   display: flex;
   align-items: flex-end;
-  min-height: 420px;
-  border-radius: 20px;
+  min-height: 410px;
+  overflow: hidden;
+  border-radius: 26px;
   background: #172033;
   color: #ffffff;
-  animation: fadeUp 0.7s ease both;
+  box-shadow: 0 16px 40px rgba(15,23,42,.16);
 }
 
-.details-photo {
+.ed-banner-image {
   position: absolute;
   inset: 0;
+  z-index: -2;
   background-size: cover;
   background-position: center;
-  animation: slowZoom 22s ease-in-out infinite alternate;
+  background-repeat: no-repeat;
 }
 
-.details-banner::after {
+.ed-banner::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(11, 27, 51, 0.92), rgba(11, 27, 51, 0.1) 70%);
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgba(7,15,32,.22) 0%,
+    rgba(7,15,32,.48) 42%,
+    rgba(7,15,32,.94) 100%
+  );
 }
 
-.details-title { position: relative; z-index: 1; padding: 32px; }
-
-.details-tag {
-  display: inline-block;
-  padding: 6px 14px;
-  border-radius: 30px;
-  background: #f5a524;
-  color: #172033;
-  font-size: var(--text-sm);
-  font-weight: 800;
+.ed-banner-content {
+  width: 100%;
+  padding: 40px;
 }
 
-.details-title h1 {
-  margin: 12px 0 8px;
-  font-size: clamp(30px, 5vw, 50px);
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-.details-title p,
-.info-row,
-.highlight {
-  display: flex;
+.ed-category {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  padding: 7px 15px;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 999px;
+  background: rgba(255,255,255,.15);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #ffffff;
+  font-size: .79rem;
+  font-weight: 700;
+  letter-spacing: .04em;
 }
 
-.details-grid {
+.ed-banner h1 {
+  max-width: 850px;
+  margin: 16px 0;
+  color: #ffffff;
+  font-size: clamp(2rem, 5vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.13;
+  letter-spacing: -.045em;
+}
+
+.ed-banner-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 26px;
+}
+
+.ed-banner-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: rgba(255,255,255,.92);
+  font-size: .97rem;
+  font-weight: 500;
+}
+
+.ed-banner-meta svg {
+  color: #ffc258;
+  flex-shrink: 0;
+}
+
+/* ---------- Content layout ---------- */
+
+.ed-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns:
+    minmax(0, 1.65fr)
+    minmax(320px, 1fr);
   align-items: start;
   gap: 24px;
-  margin-top: 24px;
+  margin-top: 28px;
 }
 
-.details-main { display: grid; gap: 24px; }
-
-.panel {
-  padding: 28px;
-  border: 1px solid #e2e8f0;
-  border-radius: var(--radius);
-  background: #ffffff;
-  color: #172033;
-  box-shadow: var(--shadow);
-}
-
-.panel h2 {
-  margin-bottom: 14px;
-  font-size: var(--text-xl);
-  font-weight: 800;
-  color: #172033;
-}
-
-.panel p { color: #64748b; line-height: 1.8; }
-.panel .venue-name { color: #172033; font-weight: 700; }
-
-.highlight-list {
+.ed-content {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  gap: 22px;
+  min-width: 0;
+}
+
+/* ---------- Glass panels ---------- */
+
+.ed-panel {
+  min-width: 0;
+  padding: 30px;
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    inset 0 0 0 1px var(--glass-ring),
+    0 14px 34px -18px var(--glass-shadow);
+}
+
+.ed-panel h2 {
+  margin: 0 0 16px;
+  color: var(--text);
+  font-size: 1.38rem;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -.035em;
+}
+
+.ed-panel p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .98rem;
+  font-weight: 400;
+  line-height: 1.85;
+}
+
+.ed-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--link);
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+/* ---------- Event highlights ---------- */
+
+.ed-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.highlight {
-  padding: 14px;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  background: #f1f5f9;
-  color: #172033;
+.ed-highlights li {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 15px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: rgba(255,255,255,.24);
+  color: var(--text);
+  font-size: .91rem;
   font-weight: 600;
-  transition: transform 0.25s;
+  line-height: 1.6;
 }
 
-.highlight:hover { transform: translateY(-3px); }
-.highlight .icon { color: var(--blue); }
-
-.booking { position: sticky; top: 88px; }
-.info-row { margin-bottom: 18px; font-weight: 700; color: #172033; }
-
-.info-row > .icon {
-  width: 42px;
-  height: 42px;
-  padding: 10px;
-  border-radius: 10px;
-  background: var(--blue-soft);
-  color: var(--blue);
+.ed-check {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: rgba(22,163,74,.12);
+  color: #15803d;
 }
 
-.info-row small {
+/* ---------- Venue ---------- */
+
+.ed-venue {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ed-venue-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  background: rgba(245,165,36,.15);
+  color: #a56808;
+}
+
+.ed-venue strong {
   display: block;
-  font-size: var(--text-sm);
+  margin-bottom: 5px;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.ed-venue p {
+  font-size: .92rem;
+  line-height: 1.6;
+}
+
+.ed-map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 20px;
+  color: var(--link);
+  font-size: .91rem;
+  font-weight: 700;
+}
+
+.ed-map-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Booking panel ---------- */
+
+.ed-booking {
+  position: sticky;
+  top: 96px;
+}
+
+.ed-booking h2 {
+  margin-bottom: 24px;
+}
+
+.ed-info-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.ed-info-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: rgba(23,32,51,.08);
+  color: #172033;
+}
+
+.ed-info-row small {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: .8rem;
   font-weight: 500;
-  color: #64748b;
 }
 
-.ticket-price {
-  margin-bottom: 18px;
-  padding-top: 18px;
-  border-top: 2px dashed #e2e8f0;
-}
-
-.ticket-price small { color: #64748b; }
-.ticket-price strong {
+.ed-info-row strong {
   display: block;
-  font-size: 32px;
-  color: var(--blue);
+  color: var(--text);
+  font-size: .94rem;
+  font-weight: 700;
+  line-height: 1.55;
 }
 
-.booking .accent-button { width: 100%; }
+/* ---------- Countdown ---------- */
 
-.panel .booking-note {
-  margin-top: 10px;
-  font-size: var(--text-sm);
-  text-align: center;
-  color: #64748b;
+.ed-timer-section {
+  margin: 25px 0;
+  padding-top: 22px;
+  border-top: 1px solid var(--rule);
 }
 
-.not-found { padding: 100px 24px; text-align: center; }
-.not-found h1 { font-size: var(--text-heading); font-weight: 800; }
-.not-found p { margin: 8px 0 24px; color: var(--text-muted); }
-
-/* Dark mode */
-
-:root[data-theme="dark"] .details {
-  color: #f8fafc;
+.ed-timer-heading {
+  display: block;
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 
-:root[data-theme="dark"] .details .text-link {
-  color: #f5a524;
+.ed-countdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
-:root[data-theme="dark"] .panel {
+.ed-countdown > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 14px 3px;
+  border: 1px solid var(--rule);
+  border-radius: 13px;
+  background: rgba(23,32,51,.055);
+}
+
+.ed-countdown strong {
+  color: var(--text);
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ed-countdown span {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: .64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+/* ---------- Ticket price ---------- */
+
+.ed-price {
+  margin: 24px 0;
+  padding-top: 22px;
+  border-top: 1px dashed var(--rule);
+}
+
+.ed-price small {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 500;
+}
+
+.ed-price strong {
+  display: block;
+  color: var(--text);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.045em;
+}
+
+.ed-price span {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+/* ---------- Buttons ---------- */
+
+.ed-book-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 14px;
   background: #172033;
-  border-color: #334155;
-  color: #f8fafc;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: .98rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition:
+    background .2s ease,
+    color .2s ease,
+    transform .2s ease;
 }
 
-:root[data-theme="dark"] .panel h2,
-:root[data-theme="dark"] .panel .venue-name,
-:root[data-theme="dark"] .info-row {
-  color: #f8fafc;
+.ed-book-button:hover {
+  transform: translateY(-2px);
+  background: #f5a524;
+  color: #172033;
 }
 
-:root[data-theme="dark"] .panel p,
-:root[data-theme="dark"] .info-row small,
-:root[data-theme="dark"] .ticket-price small,
-:root[data-theme="dark"] .booking-note {
-  color: #cbd5e1;
+.ed-book-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  transform: none;
 }
 
-:root[data-theme="dark"] .highlight {
-  background: #0f172a;
-  border-color: #334155;
-  color: #f8fafc;
+.ed-booking .ed-payment-note {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.65;
+  text-align: center;
 }
 
-:root[data-theme="dark"] .highlight .icon {
-  color: #f5a524;
+.ed-status {
+  padding: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  color: var(--muted);
+  text-align: center;
+  font-size: .9rem;
+  font-weight: 600;
 }
 
-:root[data-theme="dark"] .info-row > .icon {
+/* ---------- Event not found ---------- */
+
+.ed-not-found {
+  max-width: 550px;
+  margin: 80px auto;
+  text-align: center;
+}
+
+.ed-not-found h1 {
+  margin-bottom: 15px;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -.04em;
+}
+
+.ed-not-found p {
+  margin-bottom: 25px;
+}
+
+/* ---------- Dark mode ---------- */
+
+html[data-theme="dark"] .ed-eyebrow,
+html[data-theme="dark"] .ed-back:hover,
+html[data-theme="dark"] .ed-map-link {
+  color: #ffc258;
+}
+
+html[data-theme="dark"] .ed-highlights li {
+  background: rgba(255,255,255,.04);
+}
+
+html[data-theme="dark"] .ed-check {
+  background: rgba(34,197,94,.15);
+  color: #4ade80;
+}
+
+html[data-theme="dark"] .ed-info-icon,
+html[data-theme="dark"] .ed-venue-icon {
   background: rgba(245,165,36,.12);
   color: #f5a524;
 }
 
-:root[data-theme="dark"] .ticket-price {
-  border-color: #475569;
+html[data-theme="dark"] .ed-countdown > div {
+  background: rgba(255,255,255,.06);
 }
 
-:root[data-theme="dark"] .not-found h1 {
-  color: #f8fafc;
+html[data-theme="dark"] .ed-countdown strong {
+  color: #ffc258;
 }
 
-:root[data-theme="dark"] .not-found p {
-  color: #cbd5e1;
+html[data-theme="dark"] .ed-book-button {
+  background: #f5a524;
+  color: #172033;
 }
+
+html[data-theme="dark"] .ed-book-button:hover {
+  background: #ffbc48;
+}
+
+/* ---------- Responsive ---------- */
 
 @media (max-width: 900px) {
-  .details-grid { grid-template-columns: minmax(0, 1fr); }
-  .booking { position: static; }
+  .ed-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ed-booking {
+    position: static;
+  }
+
+  .ed-banner {
+    min-height: 360px;
+  }
 }
 
 @media (max-width: 620px) {
-  .highlight-list { grid-template-columns: 1fr; }
-  .details-banner { min-height: 320px; }
-  .details-title, .panel { padding: 20px; }
+  .ed-main {
+    padding: 24px 0 60px;
+  }
+
+  .ed-container {
+    padding-inline: 16px;
+  }
+
+  .ed-banner {
+    min-height: 330px;
+    border-radius: 20px;
+  }
+
+  .ed-banner-content {
+    padding: 23px 20px;
+  }
+
+  .ed-banner h1 {
+    font-size: 2rem;
+    line-height: 1.2;
+  }
+
+  .ed-banner-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .ed-banner-meta span {
+    font-size: .88rem;
+  }
+
+  .ed-grid {
+    gap: 18px;
+    margin-top: 20px;
+  }
+
+  .ed-content {
+    gap: 18px;
+  }
+
+  .ed-panel {
+    padding: 22px 18px;
+    border-radius: 18px;
+  }
+
+  .ed-panel h2 {
+    font-size: 1.23rem;
+  }
+
+  .ed-panel p {
+    font-size: .93rem;
+  }
+
+  .ed-highlights {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .ed-countdown {
+    gap: 7px;
+  }
+
+  .ed-countdown strong {
+    font-size: 1.3rem;
+  }
+
+  .ed-price strong {
+    font-size: 1.8rem;
+  }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-book-button {
+    transition: none;
+  }
+
+  .ed-book-button:hover {
+    transform: none;
+  }
+}
+
 `;
 
-const events = [
+/* ---------- Event information ---------- */
+
+const defaultEvents = [
   {
     id: 1,
-    title: "Future Tech Summit 2026",
+    title: "Future Tech Summit 2027",
     category: "Technology",
-    date: "December 15, 2026",
-    time: "10:00 AM - 05:00 PM",
+    date: "2027-02-15",
+    time: "10:00:00",
+    endTime: "17:00:00",
     location: "Lahore, Pakistan",
     venue: "Expo Centre Lahore",
     price: 2500,
     image: "photo-1519389950473-47ba0277781c",
-    description: "Explore the future of technology, artificial intelligence, innovation and digital transformation. Connect with industry professionals, developers and technology enthusiasts.",
+
+    description:
+      "Explore the future of technology, artificial intelligence and digital innovation at Future Tech Summit 2027. Meet industry professionals, developers and technology enthusiasts, discover emerging technologies and learn how digital transformation is shaping businesses across Pakistan.",
+
     highlights: [
       "Technology and AI presentations",
       "Industry expert speakers",
-      "Networking opportunities",
-      "Latest technology exhibitions"
-    ]
+      "Professional networking opportunities",
+      "Emerging technology exhibitions",
+    ],
   },
+
   {
     id: 2,
     title: "The Grand Music Festival",
     category: "Music",
-    date: "December 20, 2026",
-    time: "06:00 PM - 11:00 PM",
+    date: "2027-02-28",
+    time: "18:00:00",
+    endTime: "23:00:00",
     location: "Islamabad, Pakistan",
     venue: "Jinnah Convention Centre",
     price: 1500,
     image: "photo-1459749411175-04bf5292ceea",
-    description: "Experience an unforgettable evening of live music, entertainment and amazing performances. Enjoy a vibrant atmosphere with music lovers from across the country.",
+
+    description:
+      "Enjoy an evening of live music and entertainment at The Grand Music Festival. Experience performances from talented artists, immersive stage lighting and a lively atmosphere alongside music lovers from across Pakistan.",
+
     highlights: [
       "Live musical performances",
       "Professional sound and lighting",
       "Food and refreshment stalls",
-      "An unforgettable festival atmosphere"
-    ]
+      "Festival entertainment",
+    ],
   },
+
   {
     id: 3,
     title: "Business Leaders Conference",
     category: "Business",
-    date: "December 25, 2026",
-    time: "09:00 AM - 04:00 PM",
+    date: "2027-03-15",
+    time: "09:00:00",
+    endTime: "16:00:00",
     location: "Karachi, Pakistan",
     venue: "Karachi Expo Centre",
     price: 3000,
     image: "photo-1556761175-b413da4baf72",
-    description: "Join business leaders, entrepreneurs and professionals for a day of knowledge sharing, networking and discussions about business growth and innovation.",
+
+    description:
+      "Join business leaders, entrepreneurs and industry professionals for a day of practical discussions about business growth, leadership and innovation. Exchange ideas, explore emerging opportunities and build professional connections.",
+
     highlights: [
       "Business leadership sessions",
       "Entrepreneurship discussions",
       "Professional networking",
-      "Business growth strategies"
-    ]
-  }
+      "Business growth strategies",
+    ],
+  },
 ];
 
-const navLinks = [
-  { label: "Home", href: "/" },
-  { label: "Explore Events", href: "/events" },
-  { label: "About Us", href: "/about" },
-  { label: "Contact", href: "/contact" },
-];
+/* ---------- Helper functions ---------- */
 
 const photo = (id, width) =>
-  `url(https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=80)`;
+  `url(https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85)`;
+
+const rupees = (amount) =>
+  `Rs. ${Number(amount).toLocaleString("en-PK")}`;
+
+function getEventStart(event) {
+  return Date.parse(
+    `${event.date}T${event.time}+05:00`
+  );
+}
+
+function formatDate(event) {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Karachi",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(getEventStart(event));
+}
+
+function formatTime(time) {
+  const [hours, minutes] = time.split(":");
+
+  const hour = Number(hours);
+
+  const period = hour >= 12 ? "PM" : "AM";
+
+  return `${hour % 12 || 12}:${minutes} ${period}`;
+}
+
+/* ---------- Icons ---------- */
 
 const iconPaths = {
-  clock: "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v5l3 2",
-  check: "M5 12.5l4.5 4.5L19 7.5",
-  back: "M19 12H5M11 6l-6 6 6 6",
-  grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-  chip: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
-  music: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
-  briefcase: "M3 8h18v12H3zM9 8V5h6v3M3 13h18",
-  trophy: "M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v4M8 20h8",
-  palette: "M12 3a9 9 0 1 0 0 18c2 0 2-1.5 1.5-2.5S13 16 15 16h2a4 4 0 0 0 4-4c0-5-4-9-9-9zM7.5 11h.01M10 7.5h.01M15 7.5h.01",
-  search: "M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM20 20l-4-4",
-  calendar: "M4 6h16v15H4zM4 11h16M8 3v5M16 3v5",
-  pin: "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
-  heart: "M12 20S4 15 4 9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.500C20 15 12 20 12 20z",
-  arrow: "M5 12h14M13 6l6 6-6 6",
-  menu: "M4 7h16M4 12h16M4 17h16",
-  close: "M6 6l12 12M18 6L6 18",
-  mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+  calendar:
+    "M4 6h16v15H4zM4 11h16M8 3v5M16 3v5",
+
+  clock:
+    "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v5l3 2",
+
+  pin:
+    "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+
+  check:
+    "M5 12.5l4.5 4.5L19 7.5",
+
+  arrow:
+    "M5 12h14M13 6l6 6-6 6",
+
+  back:
+    "M19 12H5M11 6l-6 6 6 6",
+
+  mail:
+    "M3 6h18v12H3zM3 7l9 6 9-6",
+
+  external:
+    "M14 3h7v7M21 3l-9 9M18 13v7H4V6h7",
 };
 
 function Icon({ name, size = 18 }) {
@@ -337,196 +781,582 @@ function Icon({ name, size = 18 }) {
   );
 }
 
+/* ---------- Footer logo ---------- */
+
 function Logo() {
   return (
-    <Link href="/" className="logo" aria-label="Eventous home">
-      <svg width="48" height="48" viewBox="4 4 32 32" aria-hidden="true">
-        <rect x="4" y="4" width="32" height="32" rx="9" fill="#172033" />
+    <Link
+      href="/"
+      className="logo"
+      aria-label="Eventous home"
+    >
+      <svg
+        width="48"
+        height="48"
+        viewBox="4 4 32 32"
+        aria-hidden="true"
+      >
+        <rect
+          x="4"
+          y="4"
+          width="32"
+          height="32"
+          rx="9"
+          fill="#172033"
+        />
+
         <path
           d="M8 12h24v5a3 3 0 0 0 0 6v5H8v-5a3 3 0 0 0 0-6z"
           fill="#ffffff"
         />
+
         <path
-          d="M20 14.500l1.600 3.900 3.900 1.600-3.900 1.600L20 25.500l-1.600-3.900-3.900-1.600 3.900-1.600z"
+          d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6L20 25.5l-1.6-3.9-3.9-1.6 3.9-1.6z"
           fill="#f5a524"
         />
       </svg>
+
       <span>Eventous</span>
     </Link>
   );
 }
 
-export default function EventDetailsPage() {
-  const params = useParams();
-  const event = events.find((item) => item.id === Number(params.id));
-  const [menuOpen, setMenuOpen] = useState(false);
+/* ---------- Booking panel ---------- */
+
+function BookingPanel({ event }) {
+  const [now, setNow] = useState(null);
+
+  const startTime = getEventStart(event);
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem("eventous-theme") || "light";
-    document.documentElement.setAttribute("data-theme", savedTheme);
-  }, []);
+    const updateTimer = () => {
+      setNow(Date.now());
+    };
+
+    updateTimer();
+
+    if (Date.now() >= startTime) {
+      return;
+    }
+
+    const timer = setInterval(() => {
+      const currentTime = Date.now();
+
+      setNow(currentTime);
+
+      if (currentTime >= startTime) {
+        clearInterval(timer);
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [startTime]);
+
+  const hasStarted =
+    now !== null && now >= startTime;
+
+  const remaining =
+    now === null
+      ? 0
+      : Math.max(
+          0,
+          Math.ceil((startTime - now) / 1000)
+        );
+
+  const units = [
+    ["Days", Math.floor(remaining / 86400)],
+    ["Hours", Math.floor(remaining / 3600) % 24],
+    ["Mins", Math.floor(remaining / 60) % 60],
+    ["Secs", remaining % 60],
+  ];
+
+  const information = [
+    {
+      icon: "calendar",
+      label: "Event date",
+      value: formatDate(event),
+    },
+    {
+      icon: "clock",
+      label: "Event time (PKT)",
+      value: `${formatTime(event.time)} – ${formatTime(
+        event.endTime
+      )}`,
+    },
+    {
+      icon: "pin",
+      label: "Location",
+      value: event.location,
+    },
+  ];
 
   return (
-    <main className={font.className}>
-      <style>{pageStyles}</style>
+    <aside className="ed-panel ed-booking">
 
-      <nav className="navbar">
-        <div className="nav-container">
-          <Logo />
+      <span className="ed-eyebrow">
+        Ticket details
+      </span>
 
-          <div className={`nav-links ${menuOpen ? "nav-open" : ""}`}>
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={link.href === "/events" ? "is-current" : undefined}
-                onClick={() => setMenuOpen(false)}
-              >
-                {link.label}
-              </Link>
-            ))}
-            <Link href="/login" className="mobile-only">Log in</Link>
-            <Link href="/register" className="mobile-only">Get started</Link>
+      <h2>Event Information</h2>
+
+      {information.map((item) => (
+        <div
+          className="ed-info-row"
+          key={item.label}
+        >
+          <div className="ed-info-icon">
+            <Icon name={item.icon} size={21} />
           </div>
 
-          <div className="nav-actions">
-            <Link href="/login" className="login-link">Log in</Link>
-            <Link href="/register" className="primary-button">Get started</Link>
+          <div>
+            <small>{item.label}</small>
+            <strong>{item.value}</strong>
           </div>
-
-          <button
-            type="button"
-            className="menu-toggle"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={menuOpen}
-          >
-            <Icon name={menuOpen ? "close" : "menu"} size={26} />
-          </button>
         </div>
-      </nav>
+      ))}
 
-      <div className="browse-area">
-        {!event ? (
-          <div className="not-found">
-            <h1>Event not found</h1>
-            <p>Sorry, this event does not exist.</p>
-            <Link href="/events" className="primary-button">
-              Explore events
-            </Link>
+      {/* Countdown */}
+
+      {!hasStarted && (
+        <div className="ed-timer-section">
+
+          <span className="ed-timer-heading">
+            Event starts in
+          </span>
+
+          <div
+            className="ed-countdown"
+            role="timer"
+            aria-label="Time until event starts"
+          >
+            {units.map(([label, value]) => (
+              <div key={label}>
+                <strong>
+                  {now === null
+                    ? "--"
+                    : String(value).padStart(2, "0")}
+                </strong>
+
+                <span>{label}</span>
+              </div>
+            ))}
           </div>
-        ) : (
-          <section className="section-container details">
-            <Link href="/events" className="text-link">
-              <Icon name="back" /> Back to events
-            </Link>
 
-            <div className="details-banner">
-              <div
-                className="details-photo"
-                role="img"
-                aria-label={event.title}
-                style={{ backgroundImage: photo(event.image, 1600) }}
-              />
-              <div className="details-title">
-                <span className="details-tag">{event.category}</span>
-                <h1>{event.title}</h1>
-                <p>
-                  <Icon name="pin" /> {event.location}
-                </p>
-              </div>
-            </div>
+        </div>
+      )}
 
-            <div className="details-grid">
-              <div className="details-main">
-                <div className="panel">
-                  <h2>About this event</h2>
-                  <p>{event.description}</p>
-                </div>
+      {/* Price */}
 
-                <div className="panel">
-                  <h2>Event highlights</h2>
-                  <ul className="highlight-list">
-                    {event.highlights.map((highlight) => (
-                      <li className="highlight" key={highlight}>
-                        <Icon name="check" /> {highlight}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+      <div className="ed-price">
+        <small>Ticket price</small>
 
-                <div className="panel">
-                  <h2>Event venue</h2>
-                  <p className="venue-name">{event.venue}</p>
-                  <p>{event.location}</p>
-                </div>
-              </div>
+        <strong>
+          {rupees(event.price)}
+        </strong>
 
-              <aside className="panel booking">
-                <h2>Event information</h2>
-
-                {[
-                  ["calendar", "Date", event.date],
-                  ["clock", "Time", event.time],
-                  ["pin", "Location", event.location],
-                ].map(([icon, label, value]) => (
-                  <div className="info-row" key={label}>
-                    <Icon name={icon} />
-                    <div>
-                      <small>{label}</small>
-                      {value}
-                    </div>
-                  </div>
-                ))}
-
-                <div className="ticket-price">
-                  <small>Ticket price</small>
-                  <strong>Rs. {event.price.toLocaleString("en-PK")}</strong>
-                </div>
-
-                <Link href={`/booking/${event.id}`} className="accent-button">
-                  Book tickets <Icon name="arrow" />
-                </Link>
-                <p className="booking-note">Secure booking experience coming soon.</p>
-              </aside>
-            </div>
-          </section>
-        )}
+        <span>Per person</span>
       </div>
 
-      <footer className="footer">
-        <div className="footer-container">
-          <div className="footer-brand">
-            <Logo />
-            <p>Discover, book and enjoy events that are worth remembering.</p>
-          </div>
+      {/* Booking navigation */}
 
-          <div className="footer-column">
-            <h4>Explore</h4>
-            <Link href="/events">All events</Link>
-            <Link href="/about">About us</Link>
-            <Link href="/contact">Contact</Link>
-          </div>
+      {now === null ? (
+        <button
+          type="button"
+          className="ed-book-button"
+          disabled
+        >
+          Checking availability...
+        </button>
+      ) : hasStarted ? (
+        <div className="ed-status">
+          Booking has closed for this event.
+        </div>
+      ) : (
+        <>
+          <Link
+            href={`/booking/${event.id}`}
+            className="ed-book-button"
+          >
+            Book Tickets
+            <Icon name="arrow" size={20} />
+          </Link>
 
-          <div className="footer-column">
-            <h4>Account</h4>
-            <Link href="/login">Log in</Link>
-            <Link href="/register">Register</Link>
-          </div>
+          <p className="ed-payment-note">
+            Safepay sandbox checkout. No real payment
+            will be collected.
+          </p>
+        </>
+      )}
 
-          <div className="footer-column">
-            <h4>Get in touch</h4>
-            <a href="mailto:hello@eventous.com">
-              <Icon name="mail" size={18} /> hello@eventous.com
-            </a>
+    </aside>
+  );
+}
+
+/* ---------- Event details ---------- */
+
+function EventContent({ initialEvent }) {
+  const [event, setEvent] = useState(initialEvent);
+
+  /* ---------- Fetch current Supabase data ---------- */
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadEvent() {
+      try {
+        const { data, error } = await supabase
+          .from("events")
+          .select(
+            "id, title, event_date, event_time, location, venue, price"
+          )
+          .eq("id", initialEvent.id)
+          .maybeSingle();
+
+        if (error) {
+          throw error;
+        }
+
+        if (!active || !data) {
+          return;
+        }
+
+        const updatedEvent = {
+          ...initialEvent,
+
+          title:
+            data.title || initialEvent.title,
+
+          date:
+            data.event_date || initialEvent.date,
+
+          time:
+            data.event_time || initialEvent.time,
+
+          location:
+            data.location || initialEvent.location,
+
+          venue:
+            data.venue || initialEvent.venue,
+
+          price:
+            data.price !== null &&
+            Number.isFinite(Number(data.price))
+              ? Number(data.price)
+              : initialEvent.price,
+        };
+
+        if (
+          Number.isFinite(getEventStart(updatedEvent))
+        ) {
+          setEvent(updatedEvent);
+        }
+      } catch (error) {
+        console.warn(
+          "Unable to load event information. Using fallback data.",
+          error.message
+        );
+      }
+    }
+
+    loadEvent();
+
+    window.addEventListener("focus", loadEvent);
+
+    return () => {
+      active = false;
+      window.removeEventListener("focus", loadEvent);
+    };
+  }, [initialEvent]);
+
+  const mapUrl =
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent(
+      `${event.venue}, ${event.location}`
+    );
+
+  return (
+    <div className="ed-container">
+
+      {/* Back navigation */}
+
+      <Link href="/events" className="ed-back">
+        <Icon name="back" size={18} />
+        Back to events
+      </Link>
+
+      {/* Event banner */}
+
+      <header className="ed-banner">
+
+        <div
+          className="ed-banner-image"
+          role="img"
+          aria-label={event.title}
+          style={{
+            backgroundImage: photo(event.image, 1800),
+          }}
+        />
+
+        <div className="ed-banner-content">
+
+          <span className="ed-category">
+            {event.category}
+          </span>
+
+          <h1>{event.title}</h1>
+
+          <div className="ed-banner-meta">
+
             <span>
-              <Icon name="pin" size={18} /> Pakistan
+              <Icon name="calendar" size={19} />
+
+              <time dateTime={event.date}>
+                {formatDate(event)}
+              </time>
             </span>
+
+            <span>
+              <Icon name="clock" size={19} />
+              {formatTime(event.time)} PKT
+            </span>
+
+            <span>
+              <Icon name="pin" size={19} />
+              {event.location}
+            </span>
+
           </div>
+
+        </div>
+      </header>
+
+      {/* Event content */}
+
+      <div className="ed-grid">
+
+        <div className="ed-content">
+
+          {/* About */}
+
+          <section className="ed-panel">
+
+            <span className="ed-eyebrow">
+              Overview
+            </span>
+
+            <h2>About This Event</h2>
+
+            <p>{event.description}</p>
+
+          </section>
+
+          {/* Highlights */}
+
+          <section className="ed-panel">
+
+            <span className="ed-eyebrow">
+              What to expect
+            </span>
+
+            <h2>Event Highlights</h2>
+
+            <ul className="ed-highlights">
+
+              {event.highlights.map((highlight) => (
+                <li key={highlight}>
+
+                  <span className="ed-check">
+                    <Icon name="check" size={16} />
+                  </span>
+
+                  <span>{highlight}</span>
+
+                </li>
+              ))}
+
+            </ul>
+
+          </section>
+
+          {/* Venue */}
+
+          <section className="ed-panel">
+
+            <span className="ed-eyebrow">
+              Location
+            </span>
+
+            <h2>Event Venue</h2>
+
+            <div className="ed-venue">
+
+              <div className="ed-venue-icon">
+                <Icon name="pin" size={25} />
+              </div>
+
+              <div>
+
+                <strong>
+                  {event.venue}
+                </strong>
+
+                <p>{event.location}</p>
+
+              </div>
+
+            </div>
+
+            <a
+              href={mapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ed-map-link"
+            >
+              View on Google Maps
+              <Icon name="external" size={17} />
+            </a>
+
+          </section>
+
         </div>
 
-        <div className="footer-bottom">© 2026 Eventous. All rights reserved.</div>
+        {/* Booking summary */}
+
+        <BookingPanel event={event} />
+
+      </div>
+
+    </div>
+  );
+}
+
+/* ---------- Main page ---------- */
+
+export default function EventDetailsClient({ id }) {
+  const params = useParams();
+
+  const eventId = id ?? params?.id;
+
+  const event = defaultEvents.find(
+    (item) => String(item.id) === String(eventId)
+  );
+
+  return (
+    <div className={`${font.className} ed-root`}>
+
+      <style>{pageStyles}</style>
+
+      {/* Shared navbar */}
+
+      <Navbar />
+
+      <main className="ed-main">
+
+        {event ? (
+          <EventContent
+            key={event.id}
+            initialEvent={event}
+          />
+        ) : (
+          <div className="ed-container">
+
+            <section className="ed-panel ed-not-found">
+
+              <h1>Event not found</h1>
+
+              <p>
+                This event is unavailable or the link
+                is incorrect.
+              </p>
+
+              <Link
+                href="/events"
+                className="ed-book-button"
+              >
+                Explore Events
+                <Icon name="arrow" />
+              </Link>
+
+            </section>
+
+          </div>
+        )}
+
+      </main>
+
+      {/* Footer */}
+
+      <footer className="footer">
+
+        <div className="footer-container">
+
+          <div className="footer-brand">
+
+            <Logo />
+
+            <p>
+              Discover, book and enjoy events that are
+              worth remembering.
+            </p>
+
+          </div>
+
+          <div className="footer-column">
+
+            <h4>Explore</h4>
+
+            <Link href="/events">
+              All events
+            </Link>
+
+            <Link href="/about">
+              About us
+            </Link>
+
+            <Link href="/contact">
+              Contact
+            </Link>
+
+          </div>
+
+          <div className="footer-column">
+
+            <h4>Information</h4>
+
+            <Link href="/terms">
+              Terms and conditions
+            </Link>
+
+            <Link href="/contact">
+              Booking support
+            </Link>
+
+          </div>
+
+          <div className="footer-column">
+
+            <h4>Get in touch</h4>
+
+            <a href="mailto:hello@eventous.com">
+              <Icon name="mail" size={18} />
+              hello@eventous.com
+            </a>
+
+            <span>
+              <Icon name="pin" size={18} />
+              Pakistan
+            </span>
+
+          </div>
+
+        </div>
+
+        <div className="footer-bottom">
+          © 2026 Eventous. All rights reserved.
+        </div>
+
       </footer>
-    </main>
+
+    </div>
   );
 }

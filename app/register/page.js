@@ -1,660 +1,1080 @@
-
 "use client";
 
 import Link from "next/link";
+import Navbar from "@/components/Navbar";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-const font = Plus_Jakarta_Sans({ subsets: ["latin"] });
+const font = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  display: "swap",
+});
+
+/* ---------- Page styles ---------- */
 
 const pageStyles = `
-.register-page-root {
+
+/* ---------- Base ---------- */
+
+.rg-root {
+  --rg-bg: #f1f5f9;
+  --rg-text: #172033;
+  --rg-muted: #526078;
+  --rg-accent: #f5a524;
+  --rg-icon: #956009;
+
+  --rg-glass: rgba(255,255,255,.65);
+  --rg-border: rgba(255,255,255,.85);
+  --rg-highlight: rgba(255,255,255,.95);
+  --rg-shadow: rgba(15,23,42,.10);
+  --rg-rule: rgba(15,23,42,.12);
+
+  --rg-input: rgba(255,255,255,.65);
+  --rg-input-border: rgba(15,23,42,.18);
+  --rg-placeholder: #64748b;
+
+  --rg-button: #172033;
+  --rg-button-hover: #2c3b54;
+  --rg-button-text: #ffffff;
+
   min-height: 100vh;
-  background: #f1f5f9;
-  color: #172033;
-  transition: background .25s ease, color .25s ease;
+  display: flex;
+  flex-direction: column;
+  background: var(--rg-bg);
+  color: var(--rg-text);
+  -webkit-font-smoothing: antialiased;
 }
 
-.register-page-root :focus-visible {
-  outline: 2px solid #172033;
-  outline-offset: 3px;
+.rg-root *,
+.rg-root *::before,
+.rg-root *::after {
+  box-sizing: border-box;
 }
 
-.register-page-root[data-theme="dark"] :focus-visible {
-  outline-color: #f8fafc;
+.rg-root main {
+  flex: 1;
 }
 
-.register-page-root a,
-.register-page-root button,
-.register-page-root input {
+.rg-main button,
+.rg-main input {
+  font-family: inherit;
+}
+
+.rg-main a,
+.rg-main button,
+.rg-main input {
   -webkit-tap-highlight-color: transparent;
 }
 
-.register-page-root .browse-area {
-  position: relative;
-  overflow: hidden;
-  background: #f1f5f9;
-  color: #172033;
+.rg-main :focus-visible {
+  outline: 3px solid var(--rg-accent);
+  outline-offset: 4px;
 }
 
-.register-page {
-  position: relative;
-  z-index: 1;
-  min-height: 75vh;
-  padding: 64px 24px 80px;
-}
+/* ---------- Main layout ---------- */
 
-.register-container {
-  max-width: 1120px;
+.rg-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 1200px;
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: .9fr 1fr;
-  align-items: center;
-  gap: 65px;
+  padding: 48px 24px 80px;
 }
 
-.register-visual {
-  min-height: 610px;
+.rg-layout {
+  display: grid;
+  grid-template-columns:
+    minmax(0,1fr)
+    minmax(0,1.08fr);
+  align-items: stretch;
+  gap: 28px;
+  width: 100%;
+}
+
+/* ---------- Image panel ---------- */
+
+.rg-visual {
   position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  min-height: 680px;
   overflow: hidden;
-  border-radius: 22px;
+  padding: 46px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 26px;
+  background: #172033;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.12),
+    0 18px 45px rgba(15,23,42,.16);
+  animation: rgFadeUp .55s ease both;
+}
+
+.rg-visual-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image:
+    url("https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=1400&q=85");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.rg-visual::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background:
-    linear-gradient(180deg, rgba(11,27,51,.03), rgba(11,27,51,.88)),
-    url("https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=1200") center/cover;
-  box-shadow: 0 15px 40px rgba(23,32,51,.12);
+    linear-gradient(
+      180deg,
+      rgba(10,17,32,.22) 0%,
+      rgba(10,17,32,.43) 38%,
+      rgba(10,17,32,.88) 75%,
+      rgba(10,17,32,.97) 100%
+    );
+  pointer-events: none;
 }
 
-.register-visual-content {
-  position: absolute;
-  left: 34px;
-  right: 34px;
-  bottom: 35px;
-  color: #ffffff;
-}
-
-.register-visual-content h2 {
-  font-size: 2rem;
-  line-height: 1.2;
-  font-weight: 800;
-  margin-bottom: 12px;
-  color: #ffffff;
-}
-
-.register-visual-content p {
-  color: #d3dcec;
-  line-height: 1.7;
-}
-
-.register-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 18px;
-  padding: 8px 13px;
-  border: 1px solid rgba(255,255,255,.3);
-  border-radius: 30px;
-  background: rgba(255,255,255,.14);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  font-size: .78rem;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.register-content {
-  max-width: 490px;
-  width: 100%;
-  padding: 36px;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.58);
-  backdrop-filter: blur(18px) saturate(170%);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-  box-shadow:
-    0 15px 40px rgba(23, 32, 51, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-.register-heading {
-  margin: 12px 0 14px;
-  color: #172033;
-  font-size: clamp(2.1rem, 5vw, 3.1rem);
-  font-weight: 800;
-  letter-spacing: -1.8px;
-  line-height: 1.12;
-}
-
-.register-description {
-  color: #64748b;
-  line-height: 1.8;
-  margin-bottom: 28px;
-}
-
-.register-form {
-  display: grid;
-  gap: 17px;
-}
-
-.register-field {
-  display: grid;
-  gap: 8px;
-}
-
-.register-field label {
-  color: #172033;
-  font-size: .9rem;
-  font-weight: 700;
-}
-
-.register-field input {
-  width: 100%;
-  padding: 14px 15px;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.7);
-  color: #172033;
-  font: inherit;
-  outline: none;
-  transition: border-color .2s, background .2s;
-}
-
-.register-field input:hover {
-  border-color: #94a3b8;
-}
-
-.register-field input:focus {
-  border-color: #172033;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: none;
-}
-
-.register-field input::placeholder {
-  color: #94a3b8;
-}
-
-.register-field input:-webkit-autofill,
-.register-field input:-webkit-autofill:hover,
-.register-field input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-  -webkit-text-fill-color: #172033 !important;
-  caret-color: #172033;
-}
-
-.register-password-wrap {
+.rg-visual-content {
   position: relative;
+  max-width: 440px;
 }
 
-.register-password-wrap input {
-  padding-right: 72px;
-}
-
-.register-toggle {
-  position: absolute;
-  top: 50%;
-  right: 14px;
-  transform: translateY(-50%);
-  border: 0;
-  background: transparent;
-  color: #172033;
-  font-size: .82rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.register-toggle:hover {
-  color: #475569;
-}
-
-.register-terms {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  color: #64748b;
-  font-size: .83rem;
-  line-height: 1.6;
-}
-
-.register-terms input {
-  margin-top: 4px;
-  accent-color: #172033;
-}
-
-.register-terms a {
-  color: #172033;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.register-terms a:hover {
-  text-decoration: underline;
-}
-
-.register-submit {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 50px;
-  margin-top: 3px;
-  border: 1px solid #f5a524;
-  border-radius: 10px;
-  background: #f5a524;
-  color: #172033;
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background .2s, transform .2s;
-}
-
-.register-submit:hover:not(:disabled) {
-  background: #e99a12;
-  transform: translateY(-2px);
-}
-
-.register-submit:disabled {
-  opacity: .65;
-  cursor: not-allowed;
-}
-
-.register-login {
-  text-align: center;
-  margin-top: 23px;
-  padding-top: 20px;
-  border-top: 1px dashed #cbd5e1;
-  color: #64748b;
-  font-size: .9rem;
-}
-
-.register-login a {
-  color: #172033;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.register-login a:hover {
-  text-decoration: underline;
-}
-
-.register-message {
-  padding: 13px 15px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.7);
-  color: #172033;
-  font-size: .85rem;
-  line-height: 1.6;
-}
-
-.register-error {
-  border-color: #fecaca;
-  background: #fff0f0;
-  color: #b42318;
-}
-
-.register-page-root .navbar {
-  background: rgba(255, 255, 255, 0.72) !important;
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  color: #172033 !important;
-  border-bottom: 1px solid rgba(203, 213, 225, 0.8) !important;
-  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06) !important;
-}
-
-.register-page-root .navbar .logo,
-.register-page-root .navbar .nav-links a,
-.register-page-root .navbar .login-link,
-.register-page-root .navbar .menu-toggle {
-  color: #172033 !important;
-}
-
-.register-page-root .navbar .logo svg rect {
-  fill: #172033 !important;
-}
-
-.register-page-root .navbar .nav-links a:hover,
-.register-page-root .navbar .login-link:hover {
-  color: #475569 !important;
-  background: rgba(23, 32, 51, 0.06);
-}
-
-.register-page-root .navbar .nav-links.nav-open {
-  background: rgba(255, 255, 255, 0.96) !important;
-  border-color: #cbd5e1;
-}
-
-.register-theme-toggle {
+.rg-visual-eyebrow {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
-  border: 1px solid #cbd5e1;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.7);
-  color: #172033;
-  cursor: pointer;
-  transition: all .2s ease;
+  gap: 10px;
+  margin-bottom: 19px;
+  color: #f5b942;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .13em;
+  line-height: 1.5;
+  text-transform: uppercase;
 }
 
-.register-theme-toggle:hover {
-  border-color: #172033;
-  background: #ffffff;
-  color: #172033;
-  transform: translateY(-2px);
-}
-
-.register-theme-toggle svg {
-  width: 19px;
-  height: 19px;
-}
-
-.register-desktop-theme {
-  display: flex;
-  align-items: center;
-  margin-right: 5px;
-}
-
-.register-mobile-theme {
-  display: none;
-}
-
-.register-page-root .footer {
-  background: rgba(23, 32, 51, 0.9) !important;
-  backdrop-filter: blur(18px) saturate(170%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
-  color: rgba(255, 255, 255, 0.78) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.16) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-.register-page-root .footer .footer-brand,
-.register-page-root .footer .footer-column {
-  color: rgba(255, 255, 255, 0.78) !important;
-}
-
-.register-page-root .footer .footer-brand .logo,
-.register-page-root .footer .footer-brand .logo span {
-  color: #ffffff !important;
-}
-
-.register-page-root .footer .footer-brand p {
-  color: rgba(255, 255, 255, 0.72) !important;
-}
-
-.register-page-root .footer .footer-column h4 {
-  display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  color: #ffffff !important;
-  font-size: 1rem !important;
-  font-weight: 800 !important;
-  margin-bottom: 16px !important;
-}
-
-.register-page-root .footer .footer-column a {
-  display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  color: rgba(255, 255, 255, 0.75) !important;
-  text-decoration: none;
-}
-
-.register-page-root .footer .footer-column a:hover {
-  color: #ffffff !important;
-}
-
-.register-page-root .footer .footer-bottom {
-  border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
-  color: rgba(255, 255, 255, 0.65) !important;
-}
-
-.register-page-root .footer .footer-bottom p {
-  color: rgba(255, 255, 255, 0.65) !important;
-}
-
-.register-page-root[data-theme="dark"] {
-  background: #0b1220;
-  color: #f3f6fb;
-}
-
-.register-page-root[data-theme="dark"] .browse-area {
-  background: #0b1220;
-  color: #f3f6fb;
-}
-
-.register-page-root[data-theme="dark"] .navbar {
-  background: rgba(17, 28, 48, 0.68) !important;
-  border-bottom-color: rgba(148, 163, 184, 0.2) !important;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3) !important;
-}
-
-.register-page-root[data-theme="dark"] .navbar .logo,
-.register-page-root[data-theme="dark"] .navbar .nav-links a,
-.register-page-root[data-theme="dark"] .navbar .login-link,
-.register-page-root[data-theme="dark"] .navbar .menu-toggle {
-  color: #f3f6fb !important;
-}
-
-.register-page-root[data-theme="dark"] .navbar .nav-links a:hover,
-.register-page-root[data-theme="dark"] .navbar .login-link:hover {
-  color: #ffffff !important;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.register-page-root[data-theme="dark"] .navbar .nav-links.nav-open {
-  background: rgba(17, 28, 48, 0.96) !important;
-  border-color: rgba(148, 163, 184, 0.25);
-}
-
-.register-page-root[data-theme="dark"] .register-content {
-  border-color: rgba(148, 163, 184, 0.22);
-  background: rgba(23, 32, 51, 0.6);
-  box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
-}
-
-.register-page-root[data-theme="dark"] .register-heading,
-.register-page-root[data-theme="dark"] .register-field label {
-  color: #f3f6fb;
-}
-
-.register-page-root[data-theme="dark"] .register-description,
-.register-page-root[data-theme="dark"] .register-login,
-.register-page-root[data-theme="dark"] .register-terms {
-  color: #a6b1c2;
-}
-
-.register-page-root[data-theme="dark"] .register-field input {
-  border-color: rgba(148, 163, 184, 0.35);
-  background: rgba(9, 13, 22, 0.6);
-  color: #f8fafc;
-}
-
-.register-page-root[data-theme="dark"] .register-field input:hover {
-  border-color: rgba(148, 163, 184, 0.6);
-}
-
-.register-page-root[data-theme="dark"] .register-field input:focus {
-  border-color: rgba(203, 213, 225, 0.85);
-  background: rgba(9, 13, 22, 0.85);
-  box-shadow: none;
-}
-
-.register-page-root[data-theme="dark"] .register-field input::placeholder {
-  color: #94a3b8;
-}
-
-.register-page-root[data-theme="dark"] .register-field input:-webkit-autofill,
-.register-page-root[data-theme="dark"] .register-field input:-webkit-autofill:hover,
-.register-page-root[data-theme="dark"] .register-field input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #0b1220 inset !important;
-  -webkit-text-fill-color: #f8fafc !important;
-  caret-color: #f8fafc;
-}
-
-.register-page-root[data-theme="dark"] .register-toggle {
-  color: #e2e8f0;
-}
-
-.register-page-root[data-theme="dark"] .register-toggle:hover {
-  color: #ffffff;
-}
-
-.register-page-root[data-theme="dark"] .register-terms input {
-  accent-color: #e2e8f0;
-}
-
-.register-page-root[data-theme="dark"] .register-terms a,
-.register-page-root[data-theme="dark"] .register-login a {
-  color: #f8fafc;
-}
-
-.register-page-root[data-theme="dark"] .register-login {
-  border-color: rgba(148, 163, 184, 0.3);
-}
-
-.register-page-root[data-theme="dark"] .register-message {
-  border-color: rgba(148, 163, 184, 0.35);
-  background: rgba(9, 13, 22, 0.6);
-  color: #e2e8f0;
-}
-
-.register-page-root[data-theme="dark"] .register-error {
-  border-color: #7f3030;
-  background: #3b1d25;
-  color: #fecaca;
-}
-
-.register-page-root[data-theme="dark"] .register-submit {
-  border-color: #f5a524;
+.rg-visual-eyebrow::before {
+  content: "";
+  width: 30px;
+  height: 3px;
+  border-radius: 999px;
   background: #f5a524;
-  color: #172033;
 }
 
-.register-page-root[data-theme="dark"] .register-submit:hover:not(:disabled) {
-  background: #ffc15a;
+.rg-visual h2 {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(34px,3.8vw,49px);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -.048em;
+  text-wrap: balance;
 }
 
-.register-page-root[data-theme="dark"] .register-theme-toggle {
-  border-color: rgba(148, 163, 184, 0.35);
-  background: rgba(23, 32, 51, 0.7);
+.rg-visual h2 span {
   color: #f5a524;
 }
 
-.register-page-root[data-theme="dark"] .register-theme-toggle:hover {
-  border-color: rgba(203, 213, 225, 0.8);
-  background: rgba(38, 53, 77, 0.9);
+.rg-visual p {
+  max-width: 415px;
+  margin: 20px 0 0;
+  color: rgba(255,255,255,.83);
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 1.85;
+  text-wrap: pretty;
 }
 
-@media (max-width: 900px) {
-  .register-container {
-    grid-template-columns: 1fr;
-    max-width: 560px;
-    gap: 40px;
-  }
+/* ---------- Benefits ---------- */
 
-  .register-content {
-    max-width: none;
-  }
+.rg-benefits {
+  display: grid;
+  gap: 17px;
+  margin-top: 30px;
+  padding-top: 28px;
+  border-top: 1px solid rgba(255,255,255,.20);
+}
 
-  .register-visual {
-    min-height: 380px;
-    grid-row: 2;
+.rg-benefit {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: rgba(255,255,255,.94);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.rg-benefit-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 11px;
+  background: rgba(255,255,255,.10);
+  color: #f5b942;
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
+}
+
+/* ---------- Registration panel ---------- */
+
+.rg-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(30px,4vw,48px);
+
+  border: 1px solid var(--rg-border);
+  border-radius: 26px;
+
+  background: var(--rg-glass);
+  color: var(--rg-text);
+
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+
+  box-shadow:
+    inset 0 1px 0 var(--rg-highlight),
+    0 18px 45px -18px var(--rg-shadow);
+
+  animation: rgFadeUp .55s .08s ease both;
+}
+
+/* ---------- Heading ---------- */
+
+.rg-heading {
+  margin-bottom: 29px;
+}
+
+.rg-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--rg-icon);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .13em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.rg-heading h1 {
+  margin: 0;
+  color: var(--rg-text);
+  font-size: clamp(31px,3.3vw,41px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.048em;
+  text-wrap: balance;
+}
+
+.rg-heading p {
+  margin: 13px 0 0;
+  color: var(--rg-muted);
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.75;
+}
+
+/* ---------- Form ---------- */
+
+.rg-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.rg-field {
+  display: block;
+  min-width: 0;
+}
+
+.rg-label {
+  display: block;
+  margin-bottom: 9px;
+  color: var(--rg-text);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1.5;
+}
+
+.rg-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 53px;
+  padding: 0 16px;
+
+  border: 1px solid var(--rg-input-border);
+  border-radius: 13px;
+
+  background: var(--rg-input);
+  color: var(--rg-muted);
+
+  transition:
+    border-color .22s ease,
+    box-shadow .22s ease;
+}
+
+.rg-input-wrap > svg {
+  flex-shrink: 0;
+}
+
+.rg-input-wrap:hover {
+  border-color: #94a3b8;
+}
+
+.rg-input-wrap:focus-within {
+  border-color: var(--rg-text);
+  color: var(--rg-text);
+  box-shadow: 0 0 0 3px rgba(100,116,139,.12);
+}
+
+.rg-input-wrap input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 0;
+
+  border: 0;
+  outline: none;
+
+  background: transparent;
+  color: var(--rg-text);
+
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.rg-input-wrap input:focus,
+.rg-input-wrap input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.rg-input-wrap input::placeholder {
+  color: var(--rg-placeholder);
+  font-weight: 400;
+}
+
+.rg-input-wrap input:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+
+/* ---------- Autofill ---------- */
+
+.rg-input-wrap input:-webkit-autofill,
+.rg-input-wrap input:-webkit-autofill:hover,
+.rg-input-wrap input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #f8fafc inset;
+  -webkit-text-fill-color: #172033;
+  caret-color: #172033;
+}
+
+/* ---------- Password visibility ---------- */
+
+.rg-password-wrap {
+  padding-right: 7px;
+}
+
+.rg-eye-button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+
+  border: 0;
+  border-radius: 10px;
+
+  background: transparent;
+  color: var(--rg-muted);
+
+  cursor: pointer;
+
+  transition:
+    background .2s ease,
+    color .2s ease;
+}
+
+.rg-eye-button:hover {
+  background: rgba(100,116,139,.10);
+  color: var(--rg-text);
+}
+
+/* ---------- Password guidance ---------- */
+
+.rg-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  color: var(--rg-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.rg-hint svg {
+  flex-shrink: 0;
+}
+
+.rg-valid {
+  color: #15803d;
+}
+
+.rg-invalid {
+  color: #b91c1c;
+}
+
+.rg-input-error {
+  border-color: rgba(220,38,38,.65);
+}
+
+/* ---------- Terms ---------- */
+
+.rg-terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  color: var(--rg-muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.7;
+}
+
+.rg-terms input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: #172033;
+  cursor: pointer;
+}
+
+.rg-terms label {
+  cursor: pointer;
+}
+
+.rg-terms a {
+  color: var(--rg-text);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color .2s ease;
+}
+
+.rg-terms a:hover {
+  color: var(--rg-icon);
+}
+
+/* ---------- Submit button ---------- */
+
+.rg-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+
+  width: 100%;
+  min-height: 55px;
+  padding: 15px 22px;
+
+  border: 0;
+  border-radius: 14px;
+
+  background: var(--rg-button);
+  color: var(--rg-button-text);
+
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -.015em;
+  line-height: 1.4;
+
+  cursor: pointer;
+  text-decoration: none;
+
+  transition:
+    background .22s ease,
+    transform .22s ease,
+    box-shadow .22s ease;
+}
+
+.rg-submit:hover:not(:disabled) {
+  background: var(--rg-button-hover);
+  color: var(--rg-button-text);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(15,23,42,.15);
+}
+
+.rg-submit:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.rg-submit:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.rg-submit svg {
+  transition: transform .22s ease;
+}
+
+.rg-submit:hover:not(:disabled) svg {
+  transform: translateX(3px);
+}
+
+/* ---------- Login link ---------- */
+
+.rg-login {
+  margin: 26px 0 0;
+  padding-top: 23px;
+  border-top: 1px solid var(--rg-rule);
+  color: var(--rg-muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.rg-login a {
+  margin-left: 4px;
+  color: var(--rg-text);
+  font-weight: 800;
+  text-decoration: none;
+  transition: color .2s ease;
+}
+
+.rg-login a:hover {
+  color: var(--rg-icon);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Error message ---------- */
+
+.rg-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 15px 16px;
+  border: 1px solid rgba(220,38,38,.20);
+  border-radius: 13px;
+  background: rgba(220,38,38,.07);
+  color: #b91c1c;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.rg-error svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+/* ---------- Success screen ---------- */
+
+.rg-success {
+  padding: 30px 0;
+  text-align: center;
+  animation: rgFadeUp .45s ease both;
+}
+
+.rg-success-icon {
+  display: grid;
+  place-items: center;
+  width: 85px;
+  height: 85px;
+  margin: 0 auto 25px;
+  border: 1px solid rgba(22,163,74,.22);
+  border-radius: 50%;
+  background: rgba(22,163,74,.10);
+  color: #15803d;
+}
+
+.rg-success h1 {
+  margin: 0;
+  color: var(--rg-text);
+  font-size: clamp(28px,3.3vw,37px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -.045em;
+}
+
+.rg-success p {
+  max-width: 430px;
+  margin: 16px auto 26px;
+  color: var(--rg-muted);
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.rg-success strong {
+  color: var(--rg-text);
+  font-weight: 750;
+}
+
+.rg-success-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 25px;
+  padding: 17px;
+  border: 1px solid rgba(245,165,36,.25);
+  border-radius: 14px;
+  background: rgba(245,165,36,.08);
+  color: var(--rg-muted);
+  font-size: 14px;
+  line-height: 1.75;
+  text-align: left;
+}
+
+.rg-success-note svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--rg-icon);
+}
+
+/* ---------- Loading ---------- */
+
+.rg-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: rgSpin .7s linear infinite;
+}
+
+@keyframes rgSpin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
-@media (max-width: 860px) {
-  .register-desktop-theme {
+.rg-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 300px;
+  color: var(--rg-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* ---------- Footer ---------- */
+
+.rg-root .footer,
+html[data-theme="dark"] .rg-root .footer {
+  margin-top: auto;
+  background: #172033 !important;
+  color: #ffffff;
+}
+
+.rg-root .footer-container {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+  gap: 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 56px 24px 40px;
+}
+
+.rg-root .footer-brand .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+
+.rg-root .footer-brand p {
+  max-width: 280px;
+  margin-top: 14px;
+  color: rgba(255,255,255,.72);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.rg-root .footer-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rg-root .footer-column h4 {
+  margin: 0 0 5px;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -.015em;
+}
+
+.rg-root .footer-column a,
+.rg-root .footer-column > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255,255,255,.75);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  transition: color .2s ease;
+}
+
+.rg-root .footer-column a:hover {
+  color: #f5a524;
+}
+
+.rg-root .footer-column svg {
+  flex-shrink: 0;
+}
+
+.rg-root .footer-bottom {
+  padding: 20px 24px;
+  border-top: 1px solid rgba(255,255,255,.12);
+  color: rgba(255,255,255,.68);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* ---------- Dark mode ---------- */
+
+:root[data-theme="dark"] .rg-root {
+  --rg-bg: #0b0f19;
+  --rg-text: #f1f5f9;
+  --rg-muted: #b0bdcd;
+  --rg-icon: #f5b942;
+
+  --rg-glass: rgba(25,34,50,.65);
+  --rg-border: rgba(255,255,255,.12);
+  --rg-highlight: rgba(255,255,255,.09);
+  --rg-shadow: rgba(0,0,0,.35);
+  --rg-rule: rgba(255,255,255,.12);
+
+  --rg-input: rgba(8,15,27,.50);
+  --rg-input-border: rgba(255,255,255,.20);
+  --rg-placeholder: #94a3b8;
+
+  --rg-button: #f5a524;
+  --rg-button-hover: #ffb940;
+  --rg-button-text: #172033;
+}
+
+:root[data-theme="dark"] .rg-input-wrap:focus-within {
+  border-color: #cbd5e1;
+  box-shadow: 0 0 0 3px rgba(203,213,225,.10);
+}
+
+:root[data-theme="dark"]
+.rg-input-wrap input:-webkit-autofill,
+:root[data-theme="dark"]
+.rg-input-wrap input:-webkit-autofill:hover,
+:root[data-theme="dark"]
+.rg-input-wrap input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #101827 inset;
+  -webkit-text-fill-color: #f1f5f9;
+  caret-color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .rg-terms input {
+  accent-color: #f5a524;
+}
+
+:root[data-theme="dark"] .rg-valid {
+  color: #86efac;
+}
+
+:root[data-theme="dark"] .rg-invalid {
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .rg-error {
+  border-color: rgba(248,113,113,.24);
+  background: rgba(239,68,68,.10);
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .rg-success-icon {
+  background: rgba(34,197,94,.12);
+  color: #4ade80;
+}
+
+/* ---------- Animation ---------- */
+
+@keyframes rgFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Tablet ---------- */
+
+@media (max-width: 1000px) {
+  .rg-layout {
+    gap: 22px;
+  }
+
+  .rg-visual {
+    padding: 32px;
+  }
+
+  .rg-panel {
+    padding: 30px;
+  }
+
+  .rg-visual h2 {
+    font-size: 36px;
+  }
+}
+
+@media (max-width: 960px) {
+  .rg-root .footer-container {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 850px) {
+  .rg-main {
+    max-width: 700px;
+    padding: 36px 24px 65px;
+  }
+
+  .rg-layout {
+    grid-template-columns: minmax(0,1fr);
+    gap: 24px;
+  }
+
+  .rg-visual {
+    min-height: 310px;
+    padding: 36px;
+  }
+
+  .rg-visual h2 {
+    font-size: 38px;
+  }
+
+  .rg-visual p {
+    margin-top: 14px;
+    font-size: 15px;
+  }
+
+  .rg-benefits {
     display: none;
   }
 
-  .register-mobile-theme {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 0;
-    color: #172033;
-    font-size: .9rem;
-    font-weight: 700;
-  }
-
-  .register-page-root[data-theme="dark"] .register-mobile-theme {
-    color: #f3f6fb;
-  }
-
-  .register-mobile-theme .register-theme-toggle {
-    width: 38px;
-    height: 38px;
+  .rg-panel {
+    padding: 36px;
   }
 }
+
+/* ---------- Mobile ---------- */
 
 @media (max-width: 620px) {
-  .register-page {
-    padding: 24px 18px 40px;
+  .rg-main {
+    padding: 24px 16px 60px;
   }
 
-  .register-content {
-    padding: 22px;
+  .rg-layout {
+    gap: 20px;
   }
 
-  .register-heading {
-    letter-spacing: -1px;
+  .rg-visual {
+    min-height: 250px;
+    padding: 28px 22px;
+    border-radius: 20px;
   }
 
-  .register-visual {
-    min-height: 300px;
+  .rg-visual h2 {
+    font-size: 32px;
+    line-height: 1.2;
   }
 
-  .register-visual-content {
-    left: 23px;
-    right: 23px;
-    bottom: 24px;
+  .rg-visual p {
+    margin-top: 13px;
+    font-size: 14px;
+    line-height: 1.7;
   }
 
-  .register-visual-content h2 {
-    font-size: 1.6rem;
+  .rg-visual-eyebrow {
+    margin-bottom: 12px;
+    font-size: 11px;
+  }
+
+  .rg-panel {
+    padding: 27px 20px;
+    border-radius: 20px;
+  }
+
+  .rg-heading {
+    margin-bottom: 25px;
+  }
+
+  .rg-heading h1 {
+    font-size: 31px;
+  }
+
+  .rg-heading p {
+    font-size: 14px;
+  }
+
+  .rg-eyebrow {
+    font-size: 11px;
+  }
+
+  .rg-form {
+    gap: 19px;
+  }
+
+  .rg-input-wrap {
+    gap: 10px;
+    padding-left: 13px;
+  }
+
+  .rg-password-wrap {
+    padding-right: 5px;
+  }
+
+  .rg-label {
+    font-size: 14px;
+  }
+
+  .rg-submit {
+    min-height: 53px;
+    font-size: 15px;
+  }
+
+  .rg-terms {
+    font-size: 13px;
+  }
+
+  .rg-login {
+    font-size: 14px;
   }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .register-page-root .navbar,
-  .register-content {
-    background: rgba(255, 255, 255, 0.96) !important;
+@media (max-width: 560px) {
+  .rg-root .footer-container {
+    grid-template-columns: minmax(0,1fr);
+    gap: 30px;
+    padding: 42px 24px 34px;
   }
 
-  .register-page-root .footer {
-    background: #172033 !important;
-  }
-
-  .register-page-root[data-theme="dark"] .navbar,
-  .register-page-root[data-theme="dark"] .register-content {
-    background: rgba(23, 32, 51, 0.96) !important;
+  .rg-root .footer-bottom {
+    font-size: 13px;
   }
 }
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-visual,
+  .rg-panel,
+  .rg-success,
+  .rg-spinner {
+    animation: none;
+  }
+
+  .rg-submit,
+  .rg-submit svg,
+  .rg-eye-button,
+  .rg-input-wrap {
+    transition: none;
+  }
+
+  .rg-submit:hover,
+  .rg-submit:hover svg {
+    transform: none;
+  }
+}
+
 `;
 
-const navLinks = [
-  { label: "Home", href: "/" },
-  { label: "Explore Events", href: "/events" },
-  { label: "About Us", href: "/about" },
-  { label: "Contact", href: "/contact" },
-];
+/* ---------- SVG icons ---------- */
 
 const iconPaths = {
-  menu: "M4 7h16M4 12h16M4 17h16",
-  close: "M6 6l12 12M18 6L6 18",
-  spark: "M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z",
-  sun: "M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M18.36 5.64l-1.42 1.42M7.06 16.94l-1.42 1.42M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z",
-  moon: "M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5z",
+  user:
+    "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
+
+  mail:
+    "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
+
+  lock:
+    "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4M12 15v3",
+
+  eye:
+    "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+
+  eyeOff:
+    "M3 3l18 18M10.6 5.2A10 10 0 0 1 12 5c7 0 10 7 10 7a18 18 0 0 1-3.3 4.5M6.3 6.3A17 17 0 0 0 2 12s3 7 10 7a10 10 0 0 0 5.7-1.7M9.9 9.9a3 3 0 0 0 4.2 4.2",
+
+  arrow:
+    "M5 12h14M13 6l6 6-6 6",
+
+  check:
+    "M5 12l4 4L19 6",
+
+  calendar:
+    "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 3v4M8 3v4M3 11h18",
+
+  ticket:
+    "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2M15 11v2M15 17v2",
+
+  card:
+    "M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM2 10h20M6 15h4",
+
+  info:
+    "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 11v6M12 7h.01",
+
+  alert:
+    "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 7v6M12 17h.01",
+
+  message:
+    "M21 15a2 2 0 0 1-2 2H8l-5 5V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM7 8h10M7 12h6",
+
+  pin:
+    "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
 };
 
-function Icon({ name, size = 18 }) {
+function Icon({ name, size = 20 }) {
   return (
     <svg
-      className="icon"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -664,392 +1084,839 @@ function Icon({ name, size = 18 }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      style={{ flexShrink: 0 }}
     >
       <path d={iconPaths[name]} />
     </svg>
   );
 }
 
+/* ---------- Footer logo ---------- */
+
 function Logo() {
   return (
-    <Link href="/" className="logo" aria-label="Eventous home">
-      <svg width="48" height="48" viewBox="4 4 32 32" aria-hidden="true">
-        <rect x="4" y="4" width="32" height="32" rx="9" fill="#172033" />
+    <Link
+      href="/"
+      className="logo"
+      aria-label="Eventous home"
+    >
+      <svg
+        width="48"
+        height="48"
+        viewBox="4 4 32 32"
+        aria-hidden="true"
+      >
+        <rect
+          x="4"
+          y="4"
+          width="32"
+          height="32"
+          rx="9"
+          fill="#172033"
+        />
+
         <path
           d="M8 12h24v5a3 3 0 0 0 0 6v5H8v-5a3 3 0 0 0 0-6z"
           fill="#ffffff"
         />
+
         <path
-          d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6L20 25.5l-1.6-3.9-3.9-1.6 3.9-1.6z"
+          d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6-1.6 3.9-1.6-3.9-3.9-1.6 3.9-1.6z"
           fill="#f5a524"
         />
       </svg>
+
       <span>Eventous</span>
     </Link>
   );
 }
 
-export default function RegisterPage() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+/* ---------- Registration benefits ---------- */
 
+const benefits = [
+  {
+    icon: "calendar",
+    text: "Discover events across Pakistan",
+  },
+  {
+    icon: "ticket",
+    text: "Manage your ticket reservations",
+  },
+  {
+    icon: "card",
+    text: "View your booking and payment history",
+  },
+];
+
+/* ---------- Image panel ---------- */
+
+function RegisterVisual() {
+  return (
+    <aside
+      className="rg-visual"
+      aria-label="Benefits of joining Eventous"
+    >
+      <div
+        className="rg-visual-image"
+        aria-hidden="true"
+      />
+
+      <div className="rg-visual-content">
+        <span className="rg-visual-eyebrow">
+          Join Eventous
+        </span>
+
+        <h2>
+          Your next experience{" "}
+          <span>starts here.</span>
+        </h2>
+
+        <p>
+          From live music to technology conferences,
+          discover events that bring people together.
+        </p>
+
+        <div className="rg-benefits">
+          {benefits.map((benefit) => (
+            <div
+              key={benefit.text}
+              className="rg-benefit"
+            >
+              <span className="rg-benefit-icon">
+                <Icon
+                  name={benefit.icon}
+                  size={20}
+                />
+              </span>
+
+              <span>{benefit.text}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/* ---------- Reusable password field ---------- */
+
+function PasswordField({
+  id,
+  label,
+  placeholder,
+  value,
+  onChange,
+  disabled,
+  hint,
+  valid,
+  invalid,
+}) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <div className="rg-field">
+      <label
+        htmlFor={id}
+        className="rg-label"
+      >
+        {label}
+      </label>
+
+      <div
+        className={`rg-input-wrap rg-password-wrap ${
+          invalid ? "rg-input-error" : ""
+        }`}
+      >
+        <Icon name="lock" size={20} />
+
+        <input
+          id={id}
+          name={id}
+          type={visible ? "text" : "password"}
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          autoComplete="new-password"
+          minLength={8}
+          maxLength={128}
+          disabled={disabled}
+          aria-invalid={Boolean(invalid)}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          required
+        />
+
+        <button
+          type="button"
+          className="rg-eye-button"
+          onClick={() =>
+            setVisible((current) => !current)
+          }
+          aria-label={
+            visible
+              ? `Hide ${label.toLowerCase()}`
+              : `Show ${label.toLowerCase()}`
+          }
+          aria-pressed={visible}
+          disabled={disabled}
+        >
+          <Icon
+            name={visible ? "eyeOff" : "eye"}
+            size={20}
+          />
+        </button>
+      </div>
+
+      {hint && (
+        <span
+          id={`${id}-hint`}
+          className={`rg-hint ${
+            valid
+              ? "rg-valid"
+              : invalid
+              ? "rg-invalid"
+              : ""
+          }`}
+        >
+          <Icon
+            name={
+              valid
+                ? "check"
+                : invalid
+                ? "alert"
+                : "info"
+            }
+            size={15}
+          />
+
+          {hint}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Registration form ---------- */
+
+function RegisterForm({ onSuccess }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
-  const [message, setMessage] = useState("");
-  const [isError, setIsError] = useState(false);
+  const [confirmPassword, setConfirmPassword] =
+    useState("");
+
+  const [acceptedTerms, setAcceptedTerms] =
+    useState(false);
+
   const [isLoading, setIsLoading] = useState(false);
-  const [theme, setTheme] = useState("light");
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("eventous-theme") || "light";
-    setTheme(savedTheme);
-    document.documentElement.setAttribute("data-theme", savedTheme);
-  }, []);
+  const submittingRef = useRef(false);
 
-  function toggleTheme() {
-    const newTheme = theme === "light" ? "dark" : "light";
+  const passwordValid = password.length >= 8;
 
-    setTheme(newTheme);
-    document.documentElement.setAttribute("data-theme", newTheme);
-    localStorage.setItem("eventous-theme", newTheme);
-  }
+  const passwordsMatch =
+    confirmPassword.length > 0 &&
+    password === confirmPassword;
 
-  async function handleRegister(e) {
+  const passwordsDifferent =
+    confirmPassword.length > 0 &&
+    password !== confirmPassword;
+
+  /* ---------- Registration ---------- */
+
+  const handleRegister = async (e) => {
     e.preventDefault();
 
-    setMessage("");
-    setIsError(false);
+    if (submittingRef.current) return;
 
-    if (!name.trim()) {
-      setIsError(true);
-      setMessage("Please enter your full name.");
+    setError("");
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+
+    if (cleanName.length < 2) {
+      setError("Please enter your full name.");
+      return;
+    }
+
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
+    ) {
+      setError("Please enter a valid email address.");
       return;
     }
 
     if (password.length < 8) {
-      setIsError(true);
-      setMessage("Password must contain at least 8 characters.");
+      setError(
+        "Your password must contain at least 8 characters."
+      );
       return;
     }
 
     if (password !== confirmPassword) {
-      setIsError(true);
-      setMessage("Passwords do not match. Please try again.");
+      setError("Passwords do not match. Please try again.");
       return;
     }
 
     if (!acceptedTerms) {
-      setIsError(true);
-      setMessage("Please accept the Terms and Conditions.");
+      setError(
+        "Please accept the Terms and Conditions."
+      );
       return;
     }
 
+    submittingRef.current = true;
     setIsLoading(true);
 
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/login`,
-          data: {
-            full_name: name.trim(),
-          },
-        },
-      });
+      const { data, error: signupError } =
+        await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
 
-      if (error) {
-        throw error;
+          options: {
+            emailRedirectTo:
+              `${window.location.origin}/login`,
+
+            data: {
+              full_name: cleanName,
+            },
+          },
+        });
+
+      if (signupError) {
+        throw signupError;
       }
 
-      if (data.user && !data.session) {
-        setIsError(false);
-        setMessage(
-          `Your account has been created successfully. A verification email has been sent to ${email.trim()}. Please open your inbox and click the verification link before logging in.`
+      if (!data.user) {
+        setError(
+          "Registration could not be completed. Please try again."
         );
-      } else if (data.user && data.session) {
-        setIsError(false);
-        setMessage(
-          "Your account has been created successfully! You can now log in."
+
+        return;
+      }
+
+      onSuccess({
+        email: cleanEmail,
+        signedIn: Boolean(data.session),
+      });
+    } catch (err) {
+      if (
+        err.code === "user_already_exists" ||
+        err.code === "email_exists"
+      ) {
+        setError(
+          "An account already exists with this email. Please sign in."
+        );
+      } else if (
+        err.code === "over_email_send_rate_limit" ||
+        err.status === 429
+      ) {
+        setError(
+          "Too many requests. Please wait before trying again."
+        );
+      } else if (err.code === "weak_password") {
+        setError(
+          "Please choose a stronger password."
+        );
+      } else if (
+        err.code === "email_address_invalid"
+      ) {
+        setError(
+          "Please enter a valid email address."
         );
       } else {
-        throw new Error("Registration could not be completed. Please try again.");
-      }
+        setError(
+          "Unable to create your account. Please check your details and try again."
+        );
 
-      setName("");
-      setEmail("");
-      setPassword("");
-      setConfirmPassword("");
-      setAcceptedTerms(false);
-    } catch (error) {
-      setIsError(true);
-      setMessage(error.message || "Registration failed. Please try again.");
+        console.error(
+          "Registration error:",
+          err.code || err.name
+        );
+      }
     } finally {
+      submittingRef.current = false;
       setIsLoading(false);
     }
-  }
-
-  function ThemeButton({ mobile = false }) {
-    return (
-      <button
-        type="button"
-        className="register-theme-toggle"
-        onClick={toggleTheme}
-        aria-label={
-          theme === "light" ? "Switch to dark mode" : "Switch to light mode"
-        }
-        title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-      >
-        <Icon name={theme === "light" ? "moon" : "sun"} size={19} />
-        {mobile && (
-          <span>{theme === "light" ? "Dark mode" : "Light mode"}</span>
-        )}
-      </button>
-    );
-  }
+  };
 
   return (
-    <main
-      className={`register-page-root ${font.className}`}
-      data-theme={theme}
-    >
-      <style>{pageStyles}</style>
+    <>
+      {/* Heading */}
 
-      <nav className="navbar">
-        <div className="nav-container">
-          <Logo />
+      <header className="rg-heading">
+        <span className="rg-eyebrow">
+          Get started
+        </span>
 
-          <div className={`nav-links ${menuOpen ? "nav-open" : ""}`}>
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMenuOpen(false)}
-              >
-                {link.label}
-              </Link>
-            ))}
+        <h1>Create your account</h1>
 
-            <div className="register-mobile-theme">
-              <ThemeButton mobile />
-            </div>
+        <p>
+          Enter your details to join Eventous and
+          start exploring events.
+        </p>
+      </header>
 
-            <Link href="/login" className="mobile-only">Log in</Link>
-            <Link href="/register" className="mobile-only">Get started</Link>
-          </div>
+      {/* Form */}
 
-          <div className="nav-actions">
-            <div className="register-desktop-theme">
-              <ThemeButton />
-            </div>
+      <form
+        className="rg-form"
+        onSubmit={handleRegister}
+        aria-busy={isLoading}
+      >
+        {/* Full name */}
 
-            <Link href="/login" className="login-link">
-              Log in
-            </Link>
-
-            <Link href="/register" className="primary-button">
-              Get started
-            </Link>
-          </div>
-
-          <button
-            type="button"
-            className="menu-toggle"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={menuOpen}
+        <div className="rg-field">
+          <label
+            htmlFor="register-name"
+            className="rg-label"
           >
-            <Icon name={menuOpen ? "close" : "menu"} size={26} />
-          </button>
-        </div>
-      </nav>
+            Full name
+          </label>
 
-      <div className="browse-area">
-        <section className="section-container register-page">
-          <div className="register-container">
-            <div className="register-visual">
-              <div className="register-visual-content">
-                <div className="register-tag">
-                  <Icon name="spark" size={15} />
-                  JOIN THE EXPERIENCE
-                </div>
+          <div className="rg-input-wrap">
+            <Icon name="user" size={20} />
 
-                <h2>Discover more. Experience more. Connect more.</h2>
-
-                <p>
-                  Create your EVENTOUS account and start exploring
-                  experiences worth remembering.
-                </p>
-              </div>
-            </div>
-
-            <div className="register-content">
-              <span className="eyebrow">CREATE YOUR ACCOUNT</span>
-
-              <h1 className="register-heading">
-                Join EVENTOUS today.
-              </h1>
-
-              <p className="register-description">
-                Create an account to discover events, reserve tickets,
-                and keep your bookings organized.
-              </p>
-
-              <form className="register-form" onSubmit={handleRegister}>
-                <div className="register-field">
-                  <label htmlFor="name">Full Name</label>
-                  <input
-                    id="name"
-                    type="text"
-                    placeholder="Enter your full name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    autoComplete="name"
-                    required
-                  />
-                </div>
-
-                <div className="register-field">
-                  <label htmlFor="email">Email Address</label>
-                  <input
-                    id="email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                    required
-                  />
-                </div>
-
-                <div className="register-field">
-                  <label htmlFor="password">Password</label>
-
-                  <div className="register-password-wrap">
-                    <input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="At least 8 characters"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      autoComplete="new-password"
-                      minLength={8}
-                      required
-                    />
-
-                    <button
-                      type="button"
-                      className="register-toggle"
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="register-field">
-                  <label htmlFor="confirmPassword">Confirm Password</label>
-
-                  <div className="register-password-wrap">
-                    <input
-                      id="confirmPassword"
-                      type={showConfirmPassword ? "text" : "password"}
-                      placeholder="Re-enter your password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      autoComplete="new-password"
-                      required
-                    />
-
-                    <button
-                      type="button"
-                      className="register-toggle"
-                      onClick={() =>
-                        setShowConfirmPassword(!showConfirmPassword)
-                      }
-                    >
-                      {showConfirmPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                </div>
-
-                <label className="register-terms">
-                  <input
-                    type="checkbox"
-                    checked={acceptedTerms}
-                    onChange={(e) => setAcceptedTerms(e.target.checked)}
-                  />
-
-                  <span>
-                    I agree to the{" "}
-                    <Link href="/terms">Terms and Conditions</Link>
-                    {" "}and Privacy Policy.
-                  </span>
-                </label>
-
-                {message && (
-                  <div
-                    className={`register-message ${isError ? "register-error" : ""}`}
-                    role="status"
-                    aria-live="polite"
-                  >
-                    {message}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  className="register-submit"
-                  disabled={isLoading}
-                >
-                  {isLoading ? "Creating Account..." : "Create Account"}
-                </button>
-              </form>
-
-              <p className="register-login">
-                Already have an account?{" "}
-                <Link href="/login">Sign in</Link>
-              </p>
-            </div>
+            <input
+              id="register-name"
+              name="name"
+              type="text"
+              placeholder="Enter your full name"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setError("");
+              }}
+              minLength={2}
+              maxLength={100}
+              disabled={isLoading}
+              required
+            />
           </div>
-        </section>
+        </div>
+
+        {/* Email address */}
+
+        <div className="rg-field">
+          <label
+            htmlFor="register-email"
+            className="rg-label"
+          >
+            Email address
+          </label>
+
+          <div className="rg-input-wrap">
+            <Icon name="mail" size={20} />
+
+            <input
+              id="register-email"
+              name="email"
+              type="email"
+              placeholder="you@example.com"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError("");
+              }}
+              maxLength={254}
+              disabled={isLoading}
+              required
+            />
+          </div>
+        </div>
+
+        {/* Password */}
+
+        <PasswordField
+          id="register-password"
+          label="Password"
+          placeholder="Create a password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setError("");
+          }}
+          disabled={isLoading}
+          valid={passwordValid}
+          hint={
+            passwordValid
+              ? "Minimum password length reached."
+              : "Use at least 8 characters."
+          }
+        />
+
+        {/* Confirm password */}
+
+        <PasswordField
+          id="register-confirm-password"
+          label="Confirm password"
+          placeholder="Re-enter your password"
+          value={confirmPassword}
+          onChange={(e) => {
+            setConfirmPassword(e.target.value);
+            setError("");
+          }}
+          disabled={isLoading}
+          valid={passwordsMatch}
+          invalid={passwordsDifferent}
+          hint={
+            passwordsMatch
+              ? "Passwords match."
+              : passwordsDifferent
+              ? "Passwords do not match."
+              : ""
+          }
+        />
+
+        {/* Terms and conditions */}
+
+        <div className="rg-terms">
+          <input
+            id="register-terms"
+            type="checkbox"
+            checked={acceptedTerms}
+            onChange={(e) => {
+              setAcceptedTerms(e.target.checked);
+              setError("");
+            }}
+            disabled={isLoading}
+            required
+          />
+
+          <div>
+            <label htmlFor="register-terms">
+              I agree to the Eventous{" "}
+            </label>
+
+            <Link
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Terms and Conditions
+            </Link>
+            .
+          </div>
+        </div>
+
+        {/* Error message */}
+
+        {error && (
+          <div
+            className="rg-error"
+            role="alert"
+          >
+            <Icon name="alert" size={20} />
+
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Submit button */}
+
+        <button
+          type="submit"
+          className="rg-submit"
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <>
+              <span
+                className="rg-spinner"
+                aria-hidden="true"
+              />
+
+              Creating account...
+            </>
+          ) : (
+            <>
+              Create Account
+
+              <Icon name="arrow" size={20} />
+            </>
+          )}
+        </button>
+      </form>
+
+      {/* Login navigation */}
+
+      <p className="rg-login">
+        Already have an account?
+
+        <Link href="/login">
+          Sign in
+        </Link>
+      </p>
+    </>
+  );
+}
+
+/* ---------- Success screen ---------- */
+
+function RegistrationSuccess({ result }) {
+  const successRef = useRef(null);
+
+  useEffect(() => {
+    successRef.current?.focus();
+  }, []);
+
+  return (
+    <div
+      className="rg-success"
+      ref={successRef}
+      tabIndex={-1}
+      role="status"
+    >
+      <div className="rg-success-icon">
+        <Icon
+          name={result.signedIn ? "check" : "mail"}
+          size={40}
+        />
       </div>
 
-      <footer className="footer">
-        <div className="footer-container">
-          <div className="footer-brand">
-            <Logo />
-            <p>
-              Discover events, connect with people, and create
-              unforgettable experiences with EVENTOUS.
-            </p>
+      {result.signedIn ? (
+        <>
+          <h1>Welcome to Eventous!</h1>
+
+          <p>
+            Your account has been created and you are
+            signed in. You can now explore events and
+            manage your bookings.
+          </p>
+
+          <Link
+            href="/events"
+            className="rg-submit"
+          >
+            Explore Events
+            <Icon name="arrow" size={20} />
+          </Link>
+        </>
+      ) : (
+        <>
+          <h1>Check your email</h1>
+
+          <p>
+            Check <strong>{result.email}</strong> for
+            a verification email. Follow the link to
+            confirm your account before signing in.
+          </p>
+
+          <div className="rg-success-note">
+            <Icon name="info" size={19} />
+
+            <span>
+              If you cannot find the email, check your
+              spam folder. If you already have an
+              account, you can sign in directly.
+            </span>
           </div>
 
-          <div className="footer-column">
-            <h4>Explore</h4>
-            <Link href="/events">All events</Link>
-            <Link href="/events">Categories</Link>
-            <Link href="/about">About us</Link>
-          </div>
+          <Link
+            href="/login"
+            className="rg-submit"
+          >
+            Continue to Login
+            <Icon name="arrow" size={20} />
+          </Link>
+        </>
+      )}
+    </div>
+  );
+}
 
-          <div className="footer-column">
-            <h4>Account</h4>
-            <Link href="/login">Log in</Link>
-            <Link href="/register">Register</Link>
-            <Link href="/contact">Contact us</Link>
-          </div>
+/* ---------- Already logged in ---------- */
+
+function AlreadyLoggedIn() {
+  return (
+    <div className="rg-success">
+      <div className="rg-success-icon">
+        <Icon name="check" size={42} />
+      </div>
+
+      <h1>You&apos;re signed in</h1>
+
+      <p>
+        Your Eventous account is active. Explore events
+        or open the menu to manage your profile and
+        bookings.
+      </p>
+
+      <Link
+        href="/events"
+        className="rg-submit"
+      >
+        Explore Events
+
+        <Icon name="arrow" size={20} />
+      </Link>
+    </div>
+  );
+}
+
+/* ---------- Footer ---------- */
+
+function Footer({ authState }) {
+  return (
+    <footer className="footer">
+      <div className="footer-container">
+        <div className="footer-brand">
+          <Logo />
+
+          <p>
+            Discover, book and enjoy events that are worth
+            remembering.
+          </p>
         </div>
 
-        <div className="footer-bottom">
-          <p>© 2026 Eventous. All rights reserved.</p>
-          <p>Made for unforgettable experiences.</p>
+        <div className="footer-column">
+          <h4>Explore</h4>
+
+          <Link href="/events">
+            All events
+          </Link>
+
+          <Link href="/about">
+            About us
+          </Link>
+
+          <Link href="/contact">
+            Contact
+          </Link>
         </div>
-      </footer>
-    </main>
+
+        <div className="footer-column">
+          {authState === "guest" ? (
+            <>
+              <h4>Account</h4>
+
+              <Link href="/login">
+                Log in
+              </Link>
+
+              <Link
+                href="/register"
+                aria-current="page"
+              >
+                Register
+              </Link>
+            </>
+          ) : (
+            <>
+              <h4>Information</h4>
+
+              <Link href="/terms">
+                Terms & Conditions
+              </Link>
+
+              <Link href="/contact">
+                Get help
+              </Link>
+            </>
+          )}
+        </div>
+
+        <div className="footer-column">
+          <h4>Get in touch</h4>
+
+          <Link href="/contact">
+            <Icon name="message" size={18} />
+            Send a message
+          </Link>
+
+          <span>
+            <Icon name="pin" size={18} />
+            Pakistan
+          </span>
+        </div>
+      </div>
+
+      <div className="footer-bottom">
+        © 2026 Eventous. All rights reserved.
+      </div>
+    </footer>
+  );
+}
+
+/* ---------- Main registration page ---------- */
+
+export default function RegisterPage() {
+  const [authState, setAuthState] = useState("loading");
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+
+      setAuthState(
+        session?.user ? "authenticated" : "guest"
+      );
+
+      if (event === "SIGNED_OUT") {
+        setResult(null);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  return (
+    <div className={`${font.className} rg-root`}>
+      <style>{pageStyles}</style>
+
+      {/* Shared glass navbar */}
+
+      <Navbar />
+
+      <main className="rg-main">
+        <div className="rg-layout">
+          {/* Event photograph */}
+
+          <RegisterVisual />
+
+          {/* Registration panel */}
+
+          <section
+            className="rg-panel"
+            aria-label="Account registration"
+          >
+            {authState === "loading" ? (
+              <div
+                className="rg-loading"
+                role="status"
+              >
+                <span
+                  className="rg-spinner"
+                  aria-hidden="true"
+                />
+
+                Loading account...
+              </div>
+            ) : result ? (
+              <RegistrationSuccess result={result} />
+            ) : authState === "authenticated" ? (
+              <AlreadyLoggedIn />
+            ) : (
+              <RegisterForm onSuccess={setResult} />
+            )}
+          </section>
+        </div>
+      </main>
+
+      {/* Consistent footer */}
+
+      <Footer authState={authState} />
+    </div>
   );
 }

@@ -1,722 +1,1091 @@
-
 "use client";
 
 import Link from "next/link";
+import Navbar from "@/components/Navbar";
 import { useRouter } from "next/navigation";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-const font = Plus_Jakarta_Sans({ subsets: ["latin"] });
+const font = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  display: "swap",
+});
+
+/* ---------- Page styles ---------- */
 
 const pageStyles = `
-.login-page-root {
+
+/* ---------- Base ---------- */
+
+.lg-root {
+
+  --lg-bg: #f1f5f9;
+  --lg-text: #172033;
+  --lg-muted: #526078;
+  --lg-accent: #f5a524;
+  --lg-icon: #956009;
+
+  --lg-glass: rgba(255,255,255,.65);
+  --lg-border: rgba(255,255,255,.85);
+  --lg-highlight: rgba(255,255,255,.95);
+  --lg-shadow: rgba(15,23,42,.10);
+  --lg-rule: rgba(15,23,42,.12);
+
+  --lg-input: rgba(255,255,255,.65);
+  --lg-input-border: rgba(15,23,42,.18);
+  --lg-placeholder: #64748b;
+
+  --lg-button: #172033;
+  --lg-button-hover: #2c3b54;
+  --lg-button-text: #ffffff;
+
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
-  background: #f1f5f9;
-  color: #172033;
-  transition: background .25s ease, color .25s ease;
+
+  background: var(--lg-bg);
+  color: var(--lg-text);
+
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Neutral focus outline for links and buttons */
-.login-page-root :focus-visible {
-  outline: 2px solid #172033;
-  outline-offset: 3px;
+.lg-root *,
+.lg-root *::before,
+.lg-root *::after {
+  box-sizing: border-box;
 }
 
-.login-page-root[data-theme="dark"] :focus-visible {
-  outline-color: #f8fafc;
+.lg-root main {
+  flex: 1;
 }
 
-/* The email and password boxes show their focus on the border of the
-   wrapper, so the input itself must not draw a second outline inside it. */
-.login-page-root .input-wrap input:focus,
-.login-page-root .input-wrap input:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
+.lg-main button,
+.lg-main input {
+  font-family: inherit;
 }
 
-.login-page-root a,
-.login-page-root button,
-.login-page-root input {
+.lg-main a,
+.lg-main button,
+.lg-main input {
   -webkit-tap-highlight-color: transparent;
 }
 
-.login-page-root .browse-area {
-  position: relative;
-  overflow: hidden;
-  background: #f1f5f9;
-  color: #172033;
-  transition: background .25s ease, color .25s ease;
+.lg-main :focus-visible {
+  outline: 3px solid var(--lg-accent);
+  outline-offset: 4px;
 }
 
-.login-page {
-  position: relative;
-  z-index: 1;
-  padding-top: 48px;
-  padding-bottom: 64px;
+/* ---------- Layout ---------- */
+
+.lg-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  max-width: 1200px;
+
+  margin: 0 auto;
+  padding: 48px 24px 80px;
 }
 
-.login-layout {
+.lg-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-columns:
+    minmax(0,1fr)
+    minmax(0,1.08fr);
+
   align-items: stretch;
   gap: 28px;
+  width: 100%;
 }
 
-.login-card {
+/* ---------- Login Image ---------- */
+
+.lg-visual {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 1 / 1;
+  align-self: center;
+  padding: 0;
+  border-radius: 24px;
+  background: #020d23;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.15);
+}
+
+.lg-visual-image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url("/login.png");
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.lg-visual::before,
+.lg-visual::after,
+.lg-visual-content {
+  display: none;
+}
+
+/* ---------- Event photograph ---------- */
+
+.lg-visual {
+  position: relative;
+  isolation: isolate;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+
   min-width: 0;
-  padding: 36px;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.58);
-  backdrop-filter: blur(18px) saturate(170%);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-  color: #172033;
+  min-height: 615px;
+  overflow: hidden;
+  padding: 46px;
+
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 26px;
+
+  background: #172033;
+  color: #ffffff;
+
   box-shadow:
-    0 15px 40px rgba(23, 32, 51, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    inset 0 1px 0 rgba(255,255,255,.12),
+    0 18px 45px rgba(15,23,42,.16);
+
+  animation: lgFadeUp .55s ease both;
 }
 
-.login-card > * { animation: loginFadeUp 0.6s ease both; }
-.login-card > :nth-child(2) { animation-delay: 0.08s; }
-.login-card > :nth-child(3) { animation-delay: 0.16s; }
-.login-card > :nth-child(4) { animation-delay: 0.24s; }
-.login-card > :nth-child(5) { animation-delay: 0.32s; }
-
-@keyframes loginFadeUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+.lg-visual-image {
+  position: absolute;
+  inset: 0;
+ z-index: -2;
+background-image: url("/login.png");
+background-size: cover;
+background-position: center;
+background-repeat: no-repeat;
 }
 
-.login-card .eyebrow {
-  margin-bottom: 8px;
-  color: #475569;
-  font-size: 0.78rem;
+.lg-visual::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(10,17,32,.18) 0%,
+      rgba(10,17,32,.40) 35%,
+      rgba(10,17,32,.88) 75%,
+      rgba(10,17,32,.97) 100%
+    );
+
+  pointer-events: none;
+}
+
+.lg-visual-content {
+  position: relative;
+  max-width: 440px;
+}
+
+.lg-visual-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  margin-bottom: 19px;
+
+  color: #f5b942;
+
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: .13em;
+  line-height: 1.5;
   text-transform: uppercase;
 }
 
-.login-card h1 {
-  margin: 0 0 12px;
-  color: #172033;
-  font-size: clamp(1.9rem, 3.4vw, 2.5rem);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  word-spacing: normal;
-}
-
-.login-intro {
-  margin-bottom: 26px;
-  color: #64748b;
-  font-size: 1rem;
-  line-height: 1.7;
-}
-
-.login-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
-}
-
-.login-field label {
-  display: block;
-  margin-bottom: 8px;
-  color: #172033;
-  font-size: 0.92rem;
-  font-weight: 700;
-  letter-spacing: 0.005em;
-}
-
-.input-wrap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.7);
-  color: #64748b;
-  transition: border-color .2s, background .2s;
-}
-
-.input-wrap:hover { border-color: #94a3b8; }
-
-.input-wrap:focus-within {
-  border-color: #172033;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: none;
-}
-
-.input-wrap input {
-  flex: 1;
-  min-width: 0;
-  padding: 14px 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: #172033;
-  font: inherit;
-  font-size: 1rem;
-}
-
-.input-wrap input::placeholder { color: #94a3b8; }
-
-.input-wrap input:-webkit-autofill,
-.input-wrap input:-webkit-autofill:hover,
-.input-wrap input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-  -webkit-text-fill-color: #172033 !important;
-  caret-color: #172033;
-}
-
-.password-toggle {
-  flex-shrink: 0;
-  border: 0;
-  background: transparent;
-  color: #172033;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.password-toggle:hover { color: #475569; }
-
-.login-options {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 0.88rem;
-}
-
-.login-options label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #64748b;
-}
-
-.login-options input {
-  width: 16px;
-  height: 16px;
-  accent-color: #172033;
-}
-
-.login-options a,
-.login-register a {
-  color: #172033;
-  font-weight: 700;
-}
-
-.login-options a:hover,
-.login-register a:hover { text-decoration: underline; }
-
-.login-form .accent-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 50px;
-  border: 1px solid #f5a524;
-  border-radius: 10px;
-  background: #f5a524;
-  color: #172033;
-  font-size: 1rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  transition: background .2s, transform .2s, opacity .2s;
-}
-
-.login-form .accent-button:hover:not(:disabled) {
-  background: #e99a12;
-  transform: translateY(-2px);
-}
-
-.login-form .accent-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
-.login-message {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 13px 15px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.7);
-  color: #172033;
-  font-size: 0.88rem;
-  line-height: 1.6;
-  animation: loginPopIn .4s ease both;
-}
-
-.login-message .icon { flex-shrink: 0; margin-top: 2px; color: #172033; }
-
-.login-message.error {
-  border-color: #fca5a5;
-  background: rgba(254, 226, 226, 0.7);
-  color: #991b1b;
-}
-
-.login-message.error .icon { color: #991b1b; }
-
-@keyframes loginPopIn {
-  from { opacity: 0; transform: scale(.97); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-.login-register {
-  margin-top: 22px;
-  padding-top: 20px;
-  border-top: 1px dashed #cbd5e1;
-  text-align: center;
-  color: #64748b;
-  font-size: 0.92rem;
-}
-
-.login-visual {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  overflow: hidden;
-  min-height: 560px;
-  border-radius: 22px;
-  background: #172033;
-  color: #ffffff;
-  box-shadow: 0 12px 35px rgba(23, 32, 51, .12);
-}
-
-.slide {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-  opacity: 0;
-  animation: loginSlideFade 20s infinite;
-}
-
-.slide:first-child { opacity: 1; animation-delay: -1s; }
-.slide:nth-child(2) { animation-delay: 4s; }
-.slide:nth-child(3) { animation-delay: 9s; }
-.slide:nth-child(4) { animation-delay: 14s; }
-
-@keyframes loginSlideFade {
-  0% { opacity: 0; transform: scale(1); }
-  5%, 25% { opacity: 1; }
-  30% { opacity: 0; transform: scale(1.1); }
-  100% { opacity: 0; transform: scale(1.1); }
-}
-
-.login-shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    rgba(11, 27, 51, .96),
-    rgba(11, 27, 51, .12) 75%
-  );
-}
-
-.float-chip {
-  position: absolute;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border: 1px solid rgba(255,255,255,.4);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(14px) saturate(170%);
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
-  color: #172033;
-  font-size: 0.88rem;
-  font-weight: 700;
-  box-shadow: 0 8px 24px rgba(0,0,0,.16);
-  animation: loginFloat 6s ease-in-out infinite;
-}
-
-.float-chip .icon { color: #d88b0b; }
-.chip-one { top: 28px; left: 28px; }
-.chip-two { top: 100px; right: 28px; animation-delay: -3s; }
-
-@keyframes loginFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-9px); }
-}
-
-.login-visual-text {
-  position: relative;
-  z-index: 1;
-  padding: 32px;
-}
-
-.login-visual-text h2 {
-  max-width: 550px;
-  color: #ffffff;
-  font-size: clamp(1.5rem, 3vw, 1.95rem);
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-}
-
-.login-visual-text p {
-  margin-top: 10px;
-  color: #d3dcec;
-  font-size: 1rem;
-  line-height: 1.7;
-}
-
-.theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
-  border: 1px solid #cbd5e1;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.7);
-  color: #172033;
-  cursor: pointer;
-  transition: all .2s ease;
-}
-
-.theme-toggle:hover {
-  border-color: #172033;
-  background: #ffffff;
-  color: #172033;
-  transform: translateY(-2px);
-}
-
-.theme-toggle .icon { width: 19px; height: 19px; }
-.mobile-theme-toggle { display: none; }
-
-.login-page-root .navbar {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  color: #172033;
-  border-bottom: 1px solid rgba(203, 213, 225, 0.8);
-  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
-}
-
-.login-page-root .navbar .logo { color: #172033; }
-.login-page-root .navbar .logo svg rect { fill: #172033; }
-
-.login-page-root .navbar .nav-links a {
-  position: relative;
-  color: #172033;
-  font-size: 1rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-}
-
-.login-page-root .navbar .nav-links a::after {
+.lg-visual-eyebrow::before {
   content: "";
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 2px;
-  height: 2px;
-  border-radius: 2px;
-  background: #172033;
-}
-
-.login-page-root .navbar .login-link {
-  color: #475569;
-  font-weight: 600;
-}
-
-.login-page-root .navbar .nav-links a:hover,
-.login-page-root .navbar .login-link:hover {
-  color: #172033;
-  background: rgba(23, 32, 51, 0.06);
-}
-
-.login-page-root .navbar .menu-toggle { color: #172033; }
-
-.login-page-root .nav-links.nav-open {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: #cbd5e1;
-}
-
-.login-page-root .footer {
-  background: rgba(23, 32, 51, 0.9);
-  backdrop-filter: blur(18px) saturate(170%);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-  color: rgba(255, 255, 255, 0.78);
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-.login-page-root .footer h4,
-.login-page-root .footer .logo,
-.login-page-root .footer .logo span {
-  color: #ffffff;
-}
-
-.login-page-root .footer p,
-.login-page-root .footer a,
-.login-page-root .footer span {
-  color: rgba(255, 255, 255, 0.75);
-}
-
-.login-page-root .footer a:hover { color: #ffffff; }
-
-.login-page-root .footer-bottom {
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.65);
-}
-
-.login-page-root[data-theme="dark"] {
-  background: #0b1220;
-  color: #f3f6fb;
-}
-
-.login-page-root[data-theme="dark"] .browse-area {
-  background: #0b1220;
-  color: #f3f6fb;
-}
-
-.login-page-root[data-theme="dark"] .navbar {
-  background: rgba(17, 28, 48, 0.68);
-  color: #f3f6fb;
-  border-bottom-color: rgba(148, 163, 184, 0.2);
-  box-shadow: 0 8px 30px rgba(0,0,0,.3);
-}
-
-.login-page-root[data-theme="dark"] .navbar .logo,
-.login-page-root[data-theme="dark"] .navbar .nav-links a,
-.login-page-root[data-theme="dark"] .navbar .menu-toggle {
-  color: #ffffff;
-}
-
-.login-page-root[data-theme="dark"] .navbar .nav-links a::after {
-  background: #ffffff;
-}
-
-.login-page-root[data-theme="dark"] .navbar .login-link {
-  color: #cbd5e1;
-}
-
-.login-page-root[data-theme="dark"] .navbar .nav-links a:hover,
-.login-page-root[data-theme="dark"] .navbar .login-link:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.login-page-root[data-theme="dark"] .navbar .logo svg rect {
-  fill: #172033;
-}
-
-.login-page-root[data-theme="dark"] .nav-links.nav-open {
-  background: rgba(17, 28, 48, 0.96);
-  border-color: rgba(148, 163, 184, 0.25);
-}
-
-.login-page-root[data-theme="dark"] .login-card {
-  border-color: rgba(148, 163, 184, 0.22);
-  background: rgba(23, 32, 51, 0.6);
-  color: #f3f6fb;
-  box-shadow:
-    0 14px 36px rgba(0,0,0,.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
-}
-
-.login-page-root[data-theme="dark"] .login-card .eyebrow {
-  color: #cbd5e1;
-}
-
-.login-page-root[data-theme="dark"] .login-card h1,
-.login-page-root[data-theme="dark"] .login-field label {
-  color: #f3f6fb;
-}
-
-.login-page-root[data-theme="dark"] .login-intro,
-.login-page-root[data-theme="dark"] .login-register,
-.login-page-root[data-theme="dark"] .login-options label {
-  color: #a6b1c2;
-}
-
-.login-page-root[data-theme="dark"] .input-wrap {
-  border-color: rgba(148, 163, 184, 0.35);
-  background: rgba(9, 13, 22, 0.6);
-  color: #cbd5e1;
-}
-
-.login-page-root[data-theme="dark"] .input-wrap:hover {
-  border-color: rgba(148, 163, 184, 0.6);
-}
-
-.login-page-root[data-theme="dark"] .input-wrap:focus-within {
-  border-color: rgba(203, 213, 225, 0.85);
-  background: rgba(9, 13, 22, 0.85);
-  box-shadow: none;
-}
-
-.login-page-root[data-theme="dark"] .input-wrap input {
-  color: #f8fafc;
-}
-
-.login-page-root[data-theme="dark"] .input-wrap input::placeholder {
-  color: #94a3b8;
-}
-
-.login-page-root[data-theme="dark"] .input-wrap input:-webkit-autofill,
-.login-page-root[data-theme="dark"] .input-wrap input:-webkit-autofill:hover,
-.login-page-root[data-theme="dark"] .input-wrap input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #0b1220 inset !important;
-  -webkit-text-fill-color: #f8fafc !important;
-  caret-color: #f8fafc;
-}
-
-.login-page-root[data-theme="dark"] .password-toggle {
-  color: #e2e8f0;
-}
-
-.login-page-root[data-theme="dark"] .password-toggle:hover {
-  color: #ffffff;
-}
-
-.login-page-root[data-theme="dark"] .login-options a,
-.login-page-root[data-theme="dark"] .login-register a {
-  color: #f8fafc;
-}
-
-.login-page-root[data-theme="dark"] .login-options input {
-  accent-color: #e2e8f0;
-}
-
-.login-page-root[data-theme="dark"] .login-register {
-  border-color: rgba(148, 163, 184, 0.3);
-}
-
-.login-page-root[data-theme="dark"] .login-message {
-  border-color: rgba(148, 163, 184, 0.35);
-  background: rgba(9, 13, 22, 0.6);
-  color: #e2e8f0;
-}
-
-.login-page-root[data-theme="dark"] .login-message .icon {
-  color: #e2e8f0;
-}
-
-.login-page-root[data-theme="dark"] .login-message.error {
-  border-color: rgba(248, 113, 113, 0.5);
-  background: rgba(127, 29, 29, 0.25);
-  color: #fecaca;
-}
-
-.login-page-root[data-theme="dark"] .login-message.error .icon {
-  color: #fecaca;
-}
-
-.login-page-root[data-theme="dark"] .login-form .accent-button {
-  border-color: #f5a524;
+  width: 30px;
+  height: 3px;
+  border-radius: 999px;
   background: #f5a524;
-  color: #172033;
 }
 
-.login-page-root[data-theme="dark"] .login-form .accent-button:hover:not(:disabled) {
-  background: #ffc15a;
+.lg-visual h2 {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(34px,3.8vw,49px);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -.048em;
+  text-wrap: balance;
 }
 
-.login-page-root[data-theme="dark"] .login-visual {
-  border: 1px solid rgba(148, 163, 184, 0.25);
-}
-
-.login-page-root[data-theme="dark"] .theme-toggle {
-  border-color: rgba(148, 163, 184, 0.35);
-  background: rgba(23, 32, 51, 0.7);
+.lg-visual h2 span {
   color: #f5a524;
 }
 
-.login-page-root[data-theme="dark"] .theme-toggle:hover {
-  border-color: rgba(203, 213, 225, 0.8);
-  background: rgba(38, 53, 77, 0.9);
+.lg-visual p {
+  max-width: 415px;
+  margin: 20px 0 0;
+  color: rgba(255,255,255,.83);
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 1.85;
+  text-wrap: pretty;
 }
 
-@media (max-width: 900px) {
-  .login-layout { grid-template-columns: minmax(0, 1fr); }
-  .login-visual { min-height: 380px; }
+/* ---------- Benefits ---------- */
+
+.lg-benefits {
+  display: grid;
+  gap: 17px;
+
+  margin-top: 30px;
+  padding-top: 28px;
+
+  border-top: 1px solid rgba(255,255,255,.20);
 }
+
+.lg-benefit {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  color: rgba(255,255,255,.94);
+
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.lg-benefit-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  width: 38px;
+  height: 38px;
+
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 11px;
+
+  background: rgba(255,255,255,.10);
+  color: #f5b942;
+
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
+}
+
+/* ---------- Login glass panel ---------- */
+
+.lg-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  min-width: 0;
+  padding: clamp(30px,4vw,48px);
+
+  border: 1px solid var(--lg-border);
+  border-radius: 26px;
+
+  background: var(--lg-glass);
+  color: var(--lg-text);
+
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+
+  box-shadow:
+    inset 0 1px 0 var(--lg-highlight),
+    0 18px 45px -18px var(--lg-shadow);
+
+  animation: lgFadeUp .55s .08s ease both;
+}
+
+/* ---------- Heading ---------- */
+
+.lg-heading {
+  margin-bottom: 31px;
+}
+
+.lg-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  margin-bottom: 12px;
+
+  color: var(--lg-icon);
+
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .13em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.lg-heading h1 {
+  margin: 0;
+
+  color: var(--lg-text);
+
+  font-size: clamp(31px,3.3vw,41px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.048em;
+  text-wrap: balance;
+}
+
+.lg-heading p {
+  margin: 13px 0 0;
+  color: var(--lg-muted);
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.75;
+}
+
+/* ---------- Form ---------- */
+
+.lg-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.lg-field {
+  display: block;
+  min-width: 0;
+}
+
+.lg-label {
+  display: block;
+  margin-bottom: 9px;
+  color: var(--lg-text);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1.5;
+}
+
+.lg-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  width: 100%;
+  min-height: 54px;
+  padding: 0 16px;
+
+  border: 1px solid var(--lg-input-border);
+  border-radius: 13px;
+
+  background: var(--lg-input);
+  color: var(--lg-muted);
+
+  transition:
+    border-color .22s ease,
+    box-shadow .22s ease;
+}
+
+.lg-input-wrap > svg {
+  flex-shrink: 0;
+}
+
+.lg-input-wrap:hover {
+  border-color: #94a3b8;
+}
+
+.lg-input-wrap:focus-within {
+  border-color: var(--lg-text);
+  color: var(--lg-text);
+  box-shadow: 0 0 0 3px rgba(100,116,139,.12);
+}
+
+.lg-input-wrap input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 0;
+
+  border: 0;
+  outline: none;
+
+  background: transparent;
+  color: var(--lg-text);
+
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.lg-input-wrap input:focus,
+.lg-input-wrap input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.lg-input-wrap input::placeholder {
+  color: var(--lg-placeholder);
+  font-weight: 400;
+}
+
+.lg-input-wrap input:disabled {
+  opacity: .7;
+  cursor: wait;
+}
+
+/* ---------- Browser autofill ---------- */
+
+.lg-input-wrap input:-webkit-autofill,
+.lg-input-wrap input:-webkit-autofill:hover,
+.lg-input-wrap input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #f8fafc inset;
+  -webkit-text-fill-color: #172033;
+  caret-color: #172033;
+}
+
+/* ---------- Password visibility ---------- */
+
+.lg-password-wrap {
+  padding-right: 7px;
+}
+
+.lg-eye {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  width: 40px;
+  height: 40px;
+  padding: 0;
+
+  border: 0;
+  border-radius: 10px;
+
+  background: transparent;
+  color: var(--lg-muted);
+
+  cursor: pointer;
+
+  transition:
+    background .2s ease,
+    color .2s ease;
+}
+
+.lg-eye:hover {
+  background: rgba(100,116,139,.10);
+  color: var(--lg-text);
+}
+
+/* ---------- Forgot password ---------- */
+
+.lg-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -7px;
+}
+
+.lg-text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  padding: 0;
+  border: 0;
+  background: transparent;
+
+  color: var(--lg-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.6;
+  text-decoration: none;
+
+  cursor: pointer;
+  transition: color .2s ease;
+}
+
+.lg-text-button:hover {
+  color: var(--lg-icon);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.lg-text-button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+/* ---------- Primary button ---------- */
+
+.lg-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+
+  width: 100%;
+  min-height: 55px;
+  padding: 15px 22px;
+
+  border: 0;
+  border-radius: 14px;
+
+  background: var(--lg-button);
+  color: var(--lg-button-text);
+
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -.015em;
+  line-height: 1.4;
+
+  cursor: pointer;
+  text-decoration: none;
+
+  transition:
+    background .22s ease,
+    transform .22s ease,
+    box-shadow .22s ease;
+}
+
+.lg-submit:hover:not(:disabled) {
+  background: var(--lg-button-hover);
+  color: var(--lg-button-text);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(15,23,42,.15);
+}
+
+.lg-submit:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.lg-submit:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.lg-submit svg {
+  transition: transform .22s ease;
+}
+
+.lg-submit:hover:not(:disabled) svg {
+  transform: translateX(3px);
+}
+
+/* ---------- Register link ---------- */
+
+.lg-register {
+  margin: 27px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--lg-rule);
+  color: var(--lg-muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.lg-register a {
+  margin-left: 4px;
+  color: var(--lg-text);
+  font-weight: 800;
+  text-decoration: none;
+  transition: color .2s ease;
+}
+
+.lg-register a:hover {
+  color: var(--lg-icon);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Error messages ---------- */
+
+.lg-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+
+  padding: 15px 16px;
+
+  border: 1px solid rgba(220,38,38,.20);
+  border-radius: 13px;
+
+  background: rgba(220,38,38,.07);
+  color: #b91c1c;
+
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.lg-error svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+/* ---------- Success screen ---------- */
+
+.lg-success {
+  padding: 30px 0;
+  text-align: center;
+  animation: lgFadeUp .45s ease both;
+}
+
+.lg-success-icon {
+  display: grid;
+  place-items: center;
+
+  width: 85px;
+  height: 85px;
+
+  margin: 0 auto 25px;
+
+  border: 1px solid rgba(22,163,74,.22);
+  border-radius: 50%;
+
+  background: rgba(22,163,74,.10);
+  color: #15803d;
+}
+
+.lg-success h1 {
+  margin: 0;
+  color: var(--lg-text);
+  font-size: clamp(28px,3.3vw,37px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -.045em;
+}
+
+.lg-success p {
+  max-width: 430px;
+  margin: 16px auto 26px;
+  color: var(--lg-muted);
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.lg-success strong {
+  color: var(--lg-text);
+  font-weight: 750;
+}
+
+.lg-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  color: var(--lg-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ---------- Loading ---------- */
+
+.lg-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: lgSpin .7s linear infinite;
+}
+
+@keyframes lgSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lg-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 300px;
+  color: var(--lg-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* ---------- Footer ---------- */
+
+.lg-root .footer,
+html[data-theme="dark"] .lg-root .footer {
+  margin-top: auto;
+  background: #172033 !important;
+  color: #ffffff;
+}
+
+.lg-root .footer-container {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+  gap: 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 56px 24px 40px;
+}
+
+.lg-root .footer-brand .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+
+.lg-root .footer-brand p {
+  max-width: 280px;
+  margin-top: 14px;
+  color: rgba(255,255,255,.72);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.lg-root .footer-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lg-root .footer-column h4 {
+  margin: 0 0 5px;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -.015em;
+}
+
+.lg-root .footer-column a,
+.lg-root .footer-column > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255,255,255,.75);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  transition: color .2s ease;
+}
+
+.lg-root .footer-column a:hover {
+  color: #f5a524;
+}
+
+.lg-root .footer-column svg {
+  flex-shrink: 0;
+}
+
+.lg-root .footer-bottom {
+  padding: 20px 24px;
+  border-top: 1px solid rgba(255,255,255,.12);
+  color: rgba(255,255,255,.68);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* ---------- Dark mode ---------- */
+
+:root[data-theme="dark"] .lg-root {
+  --lg-bg: #0b0f19;
+  --lg-text: #f1f5f9;
+  --lg-muted: #b0bdcd;
+  --lg-icon: #f5b942;
+
+  --lg-glass: rgba(25,34,50,.65);
+  --lg-border: rgba(255,255,255,.12);
+  --lg-highlight: rgba(255,255,255,.09);
+  --lg-shadow: rgba(0,0,0,.35);
+  --lg-rule: rgba(255,255,255,.12);
+
+  --lg-input: rgba(8,15,27,.50);
+  --lg-input-border: rgba(255,255,255,.20);
+  --lg-placeholder: #94a3b8;
+
+  --lg-button: #f5a524;
+  --lg-button-hover: #ffb940;
+  --lg-button-text: #172033;
+}
+
+:root[data-theme="dark"] .lg-input-wrap:focus-within {
+  border-color: #cbd5e1;
+  box-shadow: 0 0 0 3px rgba(203,213,225,.10);
+}
+
+:root[data-theme="dark"]
+.lg-input-wrap input:-webkit-autofill,
+:root[data-theme="dark"]
+.lg-input-wrap input:-webkit-autofill:hover,
+:root[data-theme="dark"]
+.lg-input-wrap input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #101827 inset;
+  -webkit-text-fill-color: #f1f5f9;
+  caret-color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .lg-error {
+  border-color: rgba(248,113,113,.24);
+  background: rgba(239,68,68,.10);
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .lg-success-icon {
+  background: rgba(34,197,94,.12);
+  color: #4ade80;
+}
+
+/* ---------- Animation ---------- */
+
+@keyframes lgFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Tablet ---------- */
+
+@media (max-width: 1000px) {
+  .lg-layout {
+    gap: 22px;
+  }
+
+  .lg-visual {
+    padding: 32px;
+  }
+
+  .lg-panel {
+    padding: 30px;
+  }
+
+  .lg-visual h2 {
+    font-size: 36px;
+  }
+}
+
+@media (max-width: 960px) {
+  .lg-root .footer-container {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 850px) {
+  .lg-main {
+    max-width: 700px;
+    padding: 36px 24px 65px;
+  }
+
+  .lg-layout {
+    grid-template-columns: minmax(0,1fr);
+    gap: 24px;
+  }
+
+  .lg-visual {
+    min-height: 300px;
+    padding: 36px;
+  }
+
+  .lg-visual h2 {
+    font-size: 38px;
+  }
+
+  .lg-visual p {
+    margin-top: 14px;
+    font-size: 15px;
+  }
+
+  .lg-benefits {
+    display: none;
+  }
+
+  .lg-panel {
+    padding: 36px;
+  }
+}
+
+/* ---------- Mobile ---------- */
 
 @media (max-width: 620px) {
-  .login-page { padding-top: 24px; padding-bottom: 40px; }
-  .login-card { padding: 22px; }
-  .login-visual-text { padding: 22px; }
+  .lg-main {
+    padding: 24px 16px 60px;
+  }
 
-  .desktop-theme-toggle { display: none; }
+  .lg-layout {
+    gap: 20px;
+  }
 
-  .mobile-theme-toggle {
-    display: flex;
-    align-items: center;
+  .lg-visual {
+    min-height: 235px;
+    padding: 28px 22px;
+    border-radius: 20px;
+  }
+
+  .lg-visual h2 {
+    font-size: 32px;
+    line-height: 1.2;
+  }
+
+  .lg-visual p {
+    margin-top: 13px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .lg-visual-eyebrow {
+    margin-bottom: 12px;
+    font-size: 11px;
+  }
+
+  .lg-panel {
+    padding: 27px 20px;
+    border-radius: 20px;
+  }
+
+  .lg-heading {
+    margin-bottom: 25px;
+  }
+
+  .lg-heading h1 {
+    font-size: 31px;
+  }
+
+  .lg-heading p {
+    font-size: 14px;
+  }
+
+  .lg-eyebrow {
+    font-size: 11px;
+  }
+
+  .lg-form {
+    gap: 20px;
+  }
+
+  .lg-input-wrap {
     gap: 10px;
-    padding: 10px 0;
+    padding-left: 13px;
   }
 
-  .mobile-theme-toggle button {
-    width: 38px;
-    height: 38px;
+  .lg-password-wrap {
+    padding-right: 5px;
+  }
+
+  .lg-submit {
+    min-height: 53px;
+    font-size: 15px;
   }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .login-page-root .navbar,
-  .login-card {
-    background: rgba(255, 255, 255, 0.96);
+@media (max-width: 560px) {
+  .lg-root .footer-container {
+    grid-template-columns: minmax(0,1fr);
+    gap: 30px;
+    padding: 42px 24px 34px;
   }
 
-  .login-page-root .footer {
-    background: #172033;
-  }
-
-  .login-page-root[data-theme="dark"] .navbar,
-  .login-page-root[data-theme="dark"] .login-card {
-    background: rgba(23, 32, 51, 0.96);
+  .lg-root .footer-bottom {
+    font-size: 13px;
   }
 }
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-visual,
+  .lg-panel,
+  .lg-success,
+  .lg-spinner {
+    animation: none;
+  }
+
+  .lg-submit,
+  .lg-submit svg,
+  .lg-eye,
+  .lg-input-wrap {
+    transition: none;
+  }
+
+  .lg-submit:hover,
+  .lg-submit:hover svg {
+    transform: none;
+  }
+}
+
 `;
 
-const slides = [
-  "photo-1511578314322-379afb476865",
-  "photo-1519389950473-47ba0277781c",
-  "photo-1459749411175-04bf5292ceea",
-  "photo-1556761175-b413da4baf72",
-];
-
-const photo = (id, width) =>
-  `url(https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=80)`;
-
-const navLinks = [
-  { label: "Explore", href: "/" },
-];
+/* ---------- SVG icons ---------- */
 
 const iconPaths = {
-  lock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3",
-  check: "M5 12.5l4.5 4.5L19 7.5",
-  alert: "M12 8v5M12 16.5v.01M10.3 3.9L2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
-  calendar: "M4 6h16v15H4zM4 11h16M8 3v5M16 3v5",
-  pin: "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
-  heart: "M12 20S4 15 4 9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15 12 20 12 20z",
-  arrow: "M5 12h14M13 6l6 6-6 6",
-  menu: "M4 7h16M4 12h16M4 17h16",
-  close: "M6 6l12 12M18 6L6 18",
-  mail: "M3 6h18v12H3zM3 7l9 6 9-6",
-  sun: "M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M18.36 5.64l-1.42 1.42M7.06 16.94l-1.42 1.42M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z",
-  moon: "M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5z",
+  mail:
+    "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
+
+  lock:
+    "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4M12 15v3",
+
+  eye:
+    "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+
+  eyeOff:
+    "M3 3l18 18M10.6 5.2A10 10 0 0 1 12 5c7 0 10 7 10 7a18 18 0 0 1-3.3 4.5M6.3 6.3A17 17 0 0 0 2 12s3 7 10 7a10 10 0 0 0 5.7-1.7M9.9 9.9a3 3 0 0 0 4.2 4.2",
+
+  ticket:
+    "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2M15 11v2M15 17v2",
+
+  calendar:
+    "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 3v4M8 3v4M3 11h18",
+
+  card:
+    "M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM2 10h20M6 15h4",
+
+  arrow:
+    "M5 12h14M13 6l6 6-6 6",
+
+  back:
+    "M19 12H5M11 6l-6 6 6 6",
+
+  check:
+    "M5 12l4 4L19 6",
+
+  alert:
+    "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 7v6M12 17h.01",
+
+  info:
+    "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 11v6M12 7h.01",
+
+  message:
+    "M21 15a2 2 0 0 1-2 2H8l-5 5V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM7 8h10M7 12h6",
+
+  pin:
+    "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
 };
 
-function Icon({ name, size = 18 }) {
+function Icon({ name, size = 20 }) {
   return (
     <svg
-      className="icon"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -726,327 +1095,1028 @@ function Icon({ name, size = 18 }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      style={{ flexShrink: 0 }}
     >
       <path d={iconPaths[name]} />
     </svg>
   );
 }
 
+/* ---------- Footer logo ---------- */
+
 function Logo() {
   return (
-    <Link href="/" className="logo" aria-label="Eventous home">
-      <svg width="48" height="48" viewBox="4 4 32 32" aria-hidden="true">
-        <rect x="4" y="4" width="32" height="32" rx="9" fill="#172033" />
+    <Link
+      href="/"
+      className="logo"
+      aria-label="Eventous home"
+    >
+      <svg
+        width="48"
+        height="48"
+        viewBox="4 4 32 32"
+        aria-hidden="true"
+      >
+        <rect
+          x="4"
+          y="4"
+          width="32"
+          height="32"
+          rx="9"
+          fill="#172033"
+        />
+
         <path
           d="M8 12h24v5a3 3 0 0 0 0 6v5H8v-5a3 3 0 0 0 0-6z"
           fill="#ffffff"
         />
+
         <path
-          d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6L20 25.5l-1.6-3.9-3.9-1.6 3.9-1.6z"
+          d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6-1.6 3.9-1.6-3.9-3.9-1.6 3.9-1.6z"
           fill="#f5a524"
         />
       </svg>
+
       <span>Eventous</span>
     </Link>
   );
 }
 
-export default function LoginPage() {
+/* ---------- Benefits ---------- */
+
+const benefits = [
+  {
+    icon: "calendar",
+    text: "Discover events across Pakistan",
+  },
+  {
+    icon: "ticket",
+    text: "Access your ticket reservations",
+  },
+  {
+    icon: "card",
+    text: "Review your payment history",
+  },
+];
+
+/* ---------- Login photograph ---------- */
+
+function LoginVisual() {
+  return (
+    <aside
+      className="lg-visual"
+      aria-label="Eventous account benefits"
+    >
+      <div
+        className="lg-visual-image"
+        aria-hidden="true"
+      />
+
+      <div className="lg-visual-content">
+        <span className="lg-visual-eyebrow">
+          Welcome to Eventous
+        </span>
+
+        <h2>
+          Every event has{" "}
+          <span>a story.</span>
+        </h2>
+
+        <p>
+          Discover upcoming events, manage your tickets
+          and pick up where you left off.
+        </p>
+
+        <div className="lg-benefits">
+          {benefits.map((benefit) => (
+            <div
+              className="lg-benefit"
+              key={benefit.text}
+            >
+              <span className="lg-benefit-icon">
+                <Icon
+                  name={benefit.icon}
+                  size={20}
+                />
+              </span>
+
+              <span>{benefit.text}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/* ---------- Password field ---------- */
+
+function PasswordField({
+  id,
+  label,
+  placeholder,
+  value,
+  onChange,
+  disabled,
+  newPassword = false,
+}) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <div className="lg-field">
+      <label htmlFor={id} className="lg-label">
+        {label}
+      </label>
+
+      <div className="lg-input-wrap lg-password-wrap">
+        <Icon name="lock" size={20} />
+
+        <input
+          id={id}
+          name={id}
+          type={visible ? "text" : "password"}
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          autoComplete={
+            newPassword
+              ? "new-password"
+              : "current-password"
+          }
+          minLength={newPassword ? 8 : undefined}
+          maxLength={newPassword ? 128 : undefined}
+          disabled={disabled}
+          required
+        />
+
+        <button
+          type="button"
+          className="lg-eye"
+          onClick={() =>
+            setVisible((current) => !current)
+          }
+          aria-label={
+            visible
+              ? `Hide ${label.toLowerCase()}`
+              : `Show ${label.toLowerCase()}`
+          }
+          aria-pressed={visible}
+          disabled={disabled}
+        >
+          <Icon
+            name={visible ? "eyeOff" : "eye"}
+            size={20}
+          />
+        </button>
+      </div>
+
+      {newPassword && id === "new-password" && (
+        <span className="lg-hint">
+          <Icon name="info" size={15} />
+          Use at least 8 characters.
+        </span>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Safe login destination ---------- */
+
+function getLoginDestination() {
+  const requestedDestination = new URLSearchParams(
+    window.location.search
+  ).get("next");
+
+  if (!requestedDestination) {
+    return "/";
+  }
+
+  try {
+    const destination = new URL(
+      requestedDestination,
+      window.location.origin
+    );
+
+    if (
+      destination.origin !== window.location.origin ||
+      !requestedDestination.startsWith("/") ||
+      requestedDestination.startsWith("//") ||
+      requestedDestination.includes("\\") ||
+      destination.pathname === "/login" ||
+      destination.pathname === "/register"
+    ) {
+      return "/";
+    }
+
+    return (
+      destination.pathname +
+      destination.search +
+      destination.hash
+    );
+  } catch {
+    return "/";
+  }
+}
+
+/* ---------- Authentication form ---------- */
+
+function LoginForm({ mode, setMode }) {
   const router = useRouter();
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({ email: "", password: "" });
-  const [message, setMessage] = useState("");
-  const [isError, setIsError] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [newPassword, setNewPassword] =
+    useState("");
+
+  const [confirmPassword, setConfirmPassword] =
+    useState("");
+
+  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [theme, setTheme] = useState("light");
 
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("eventous-theme") || "light";
-    setTheme(savedTheme);
-    document.documentElement.setAttribute("data-theme", savedTheme);
-  }, []);
+  const submittingRef = useRef(false);
 
-  const toggleTheme = () => {
-    const newTheme = theme === "light" ? "dark" : "light";
-
-    setTheme(newTheme);
-    document.documentElement.setAttribute("data-theme", newTheme);
-    localStorage.setItem("eventous-theme", newTheme);
+  const changeMode = (nextMode) => {
+    setError("");
+    setPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setMode(nextMode);
   };
 
-  const updateForm = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-    setMessage("");
-  };
+  /* ---------- Sign in ---------- */
 
-  async function handleLogin(e) {
+  const handleLogin = async (e) => {
     e.preventDefault();
 
-    if (!form.email.trim() || !form.password) {
-      setIsError(true);
-      setMessage("Please enter your email address and password.");
+    if (submittingRef.current) return;
+
+    setError("");
+
+    const cleanEmail = email.trim();
+
+    if (!cleanEmail || !password) {
+      setError(
+        "Please enter your email address and password."
+      );
       return;
     }
 
+    submittingRef.current = true;
     setIsLoading(true);
-    setMessage("");
-    setIsError(false);
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: form.email.trim(),
-        password: form.password,
-      });
+      const { data, error: loginError } =
+        await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
 
-      if (error) {
-        setIsError(true);
-        setMessage(error.message);
+      if (loginError) {
+        throw loginError;
+      }
+
+      if (!data.session || !data.user) {
+        setError(
+          "Unable to establish your session. Please try again."
+        );
+
         return;
       }
 
-      if (data.user) {
-        const requestedDestination = new URLSearchParams(
-          window.location.search
-        ).get("next");
+      const destination = getLoginDestination();
 
-        const destination =
-          requestedDestination &&
-          requestedDestination.startsWith("/") &&
-          !requestedDestination.startsWith("//")
-            ? requestedDestination
-            : "/";
+      router.replace(destination);
+      router.refresh();
+    } catch (err) {
+      if (err.code === "invalid_credentials") {
+        setError(
+          "Incorrect email address or password."
+        );
+      } else if (err.code === "email_not_confirmed") {
+        setError(
+          "Please verify your email address before signing in."
+        );
+      } else if (err.status === 429) {
+        setError(
+          "Too many login attempts. Please wait and try again."
+        );
+      } else {
+        setError(
+          "Unable to sign in. Please check your connection and try again."
+        );
 
-        router.replace(destination);
-        router.refresh();
+        console.error(
+          "Login error:",
+          err.code || err.name
+        );
       }
-    } catch (error) {
-      setIsError(true);
-      setMessage("Something went wrong. Please try again.");
-      console.error("Login error:", error);
     } finally {
+      submittingRef.current = false;
       setIsLoading(false);
     }
+  };
+
+  /* ---------- Request password reset ---------- */
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+
+    if (submittingRef.current) return;
+
+    setError("");
+
+    const cleanEmail = email.trim();
+
+    if (!cleanEmail) {
+      setError("Please enter your email address.");
+      return;
+    }
+
+    submittingRef.current = true;
+    setIsLoading(true);
+
+    try {
+      const { error: resetError } =
+        await supabase.auth.resetPasswordForEmail(
+          cleanEmail,
+          {
+            redirectTo:
+              `${window.location.origin}/login?recovery=1`,
+          }
+        );
+
+      if (resetError) {
+        throw resetError;
+      }
+
+      changeMode("emailSent");
+    } catch (err) {
+      if (err.status === 429) {
+        setError(
+          "Too many requests. Please wait before trying again."
+        );
+      } else {
+        setError(
+          "Unable to request a password reset. Please try again."
+        );
+      }
+    } finally {
+      submittingRef.current = false;
+      setIsLoading(false);
+    }
+  };
+
+  /* ---------- Update password ---------- */
+
+  const handleNewPassword = async (e) => {
+    e.preventDefault();
+
+    if (submittingRef.current) return;
+
+    setError("");
+
+    if (newPassword.length < 8) {
+      setError(
+        "Your new password must contain at least 8 characters."
+      );
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    submittingRef.current = true;
+    setIsLoading(true);
+
+    try {
+      const { error: updateError } =
+        await supabase.auth.updateUser({
+          password: newPassword,
+        });
+
+      if (updateError) {
+        throw updateError;
+      }
+
+      setNewPassword("");
+      setConfirmPassword("");
+
+      window.history.replaceState(
+        window.history.state,
+        "",
+        "/login"
+      );
+
+      setMode("passwordUpdated");
+    } catch (err) {
+      if (err.code === "same_password") {
+        setError(
+          "Choose a password different from your current password."
+        );
+      } else if (err.code === "weak_password") {
+        setError("Please choose a stronger password.");
+      } else {
+        setError(
+          "Unable to update your password. Request a new recovery link if the previous one has expired."
+        );
+      }
+    } finally {
+      submittingRef.current = false;
+      setIsLoading(false);
+    }
+  };
+
+  /* ---------- Reset email sent ---------- */
+
+  if (mode === "emailSent") {
+    return (
+      <div className="lg-success" role="status">
+        <div className="lg-success-icon">
+          <Icon name="mail" size={39} />
+        </div>
+
+        <h1>Check your email</h1>
+
+        <p>
+          If an account exists for{" "}
+          <strong>{email.trim()}</strong>, you will
+          receive a link to reset your password.
+        </p>
+
+        <button
+          type="button"
+          className="lg-submit"
+          onClick={() => changeMode("login")}
+        >
+          <Icon name="back" size={19} />
+          Back to Login
+        </button>
+      </div>
+    );
   }
 
-  const ThemeButton = ({ mobile = false }) => (
-    <button
-      type="button"
-      className="theme-toggle"
-      onClick={toggleTheme}
-      aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-      title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-    >
-      <Icon name={theme === "light" ? "moon" : "sun"} size={19} />
-      {mobile && <span>{theme === "light" ? "Dark mode" : "Light mode"}</span>}
-    </button>
-  );
+  /* ---------- Password updated ---------- */
 
-  return (
-    <main
-      className={`login-page-root ${font.className}`}
-      data-theme={theme}
-    >
-      <style>{pageStyles}</style>
+  if (mode === "passwordUpdated") {
+    return (
+      <div className="lg-success" role="status">
+        <div className="lg-success-icon">
+          <Icon name="check" size={42} />
+        </div>
 
-      <nav className="navbar">
-        <div className="nav-container">
-          <Logo />
+        <h1>Password updated</h1>
 
-          <div className={`nav-links ${menuOpen ? "nav-open" : ""}`}>
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMenuOpen(false)}
-              >
-                {link.label}
-              </Link>
-            ))}
+        <p>
+          Your password has been changed successfully.
+          You can continue using your account.
+        </p>
 
-            <div className="mobile-theme-toggle">
-              <ThemeButton mobile />
+        <Link href="/events" className="lg-submit">
+          Explore Events
+          <Icon name="arrow" size={19} />
+        </Link>
+      </div>
+    );
+  }
+
+  /* ---------- Expired recovery link ---------- */
+
+  if (mode === "expired") {
+    return (
+      <div className="lg-success">
+        <div className="lg-success-icon">
+          <Icon name="alert" size={40} />
+        </div>
+
+        <h1>Recovery link unavailable</h1>
+
+        <p>
+          Your password recovery link may have expired
+          or already been used.
+        </p>
+
+        <button
+          type="button"
+          className="lg-submit"
+          onClick={() => {
+            window.history.replaceState(
+              window.history.state,
+              "",
+              "/login"
+            );
+
+            changeMode("forgot");
+          }}
+        >
+          Request a new link
+          <Icon name="arrow" size={19} />
+        </button>
+      </div>
+    );
+  }
+
+  /* ---------- Already logged in ---------- */
+
+  if (mode === "authenticated") {
+    return (
+      <div className="lg-success">
+        <div className="lg-success-icon">
+          <Icon name="check" size={42} />
+        </div>
+
+        <h1>Welcome back!</h1>
+
+        <p>
+          You are already signed in. Explore events
+          or open the menu to manage your account.
+        </p>
+
+        <Link
+          href="/events"
+          className="lg-submit"
+        >
+          Explore Events
+          <Icon name="arrow" size={19} />
+        </Link>
+      </div>
+    );
+  }
+
+  /* ---------- Set a new password ---------- */
+
+  if (mode === "reset") {
+    return (
+      <>
+        <header className="lg-heading">
+          <span className="lg-eyebrow">
+            Account Security
+          </span>
+
+          <h1>Create a new password</h1>
+
+          <p>
+            Choose a new password for your Eventous
+            account.
+          </p>
+        </header>
+
+        <form
+          className="lg-form"
+          onSubmit={handleNewPassword}
+          aria-busy={isLoading}
+        >
+          <PasswordField
+            id="new-password"
+            label="New password"
+            placeholder="Enter a new password"
+            value={newPassword}
+            onChange={(e) => {
+              setNewPassword(e.target.value);
+              setError("");
+            }}
+            disabled={isLoading}
+            newPassword
+          />
+
+          <PasswordField
+            id="confirm-password"
+            label="Confirm password"
+            placeholder="Re-enter your new password"
+            value={confirmPassword}
+            onChange={(e) => {
+              setConfirmPassword(e.target.value);
+              setError("");
+            }}
+            disabled={isLoading}
+            newPassword
+          />
+
+          {error && (
+            <div className="lg-error" role="alert">
+              <Icon name="alert" size={20} />
+              <span>{error}</span>
             </div>
-
-            <Link href="/login" className="mobile-only">Log in</Link>
-            <Link href="/register" className="mobile-only">Get started</Link>
-          </div>
-
-          <div className="nav-actions">
-            <div className="desktop-theme-toggle">
-              <ThemeButton />
-            </div>
-            <Link href="/login" className="login-link">Log in</Link>
-            <Link href="/register" className="primary-button">Get started</Link>
-          </div>
+          )}
 
           <button
-            type="button"
-            className="menu-toggle"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={menuOpen}
+            type="submit"
+            className="lg-submit"
+            disabled={isLoading}
           >
-            <Icon name={menuOpen ? "close" : "menu"} size={26} />
-          </button>
-        </div>
-      </nav>
-
-      <div className="browse-area">
-        <section className="section-container login-page">
-          <div className="login-layout">
-            <div className="login-card">
-              <span className="eyebrow">Welcome back</span>
-              <h1 className="login-heading">Sign in to Eventous</h1>
-              <p className="login-intro">
-                Pick up where you left off and find your next event.
-              </p>
-
-              <form className="login-form" onSubmit={handleLogin}>
-                <div className="login-field">
-                  <label htmlFor="email">Email address</label>
-                  <div className="input-wrap">
-                    <Icon name="mail" />
-                    <input
-                      id="email"
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      placeholder="you@example.com"
-                      value={form.email}
-                      onChange={updateForm}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="login-field">
-                  <label htmlFor="password">Password</label>
-                  <div className="input-wrap">
-                    <Icon name="lock" />
-                    <input
-                      id="password"
-                      name="password"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="current-password"
-                      placeholder="Enter your password"
-                      value={form.password}
-                      onChange={updateForm}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="password-toggle"
-                      aria-pressed={showPassword}
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="login-options">
-                  <label>
-                    <input type="checkbox" name="remember" />
-                    Remember me
-                  </label>
-                  <Link href="/forgot-password">Forgot password?</Link>
-                </div>
-
-                {message && (
-                  <p
-                    className={`login-message ${isError ? "error" : ""}`}
-                    role="alert"
-                  >
-                    <Icon name={isError ? "alert" : "check"} />
-                    {message}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  className="accent-button"
-                  disabled={isLoading}
-                >
-                  {isLoading ? "Signing in..." : "Sign in"}
-                  {!isLoading && <Icon name="arrow" />}
-                </button>
-              </form>
-
-              <p className="login-register">
-                New to Eventous? <Link href="/register">Create an account</Link>
-              </p>
-            </div>
-
-            <div className="login-visual">
-              {slides.map((id) => (
-                <div
-                  className="slide"
-                  key={id}
+            {isLoading ? (
+              <>
+                <span
+                  className="lg-spinner"
                   aria-hidden="true"
-                  style={{ backgroundImage: photo(id, 1000) }}
                 />
-              ))}
 
-              <div className="login-shade" />
+                Updating password...
+              </>
+            ) : (
+              <>
+                Update Password
+                <Icon name="arrow" size={19} />
+              </>
+            )}
+          </button>
+        </form>
+      </>
+    );
+  }
 
-              <div className="float-chip chip-one">
-                <Icon name="calendar" /> Events across Pakistan
-              </div>
+  /* ---------- Login and forgot password ---------- */
 
-              <div className="float-chip chip-two">
-                <Icon name="heart" /> Find what you love
-              </div>
+  const isForgot = mode === "forgot";
 
-              <div className="login-visual-text">
-                <h2>Every event has a story. Be part of the next one.</h2>
-                <p>
-                  Technology, music, business and more, all in one place.
-                </p>
-              </div>
-            </div>
+  return (
+    <>
+      <header className="lg-heading">
+        <span className="lg-eyebrow">
+          {isForgot
+            ? "Account Recovery"
+            : "Sign In"}
+        </span>
+
+        <h1>
+          {isForgot
+            ? "Forgot your password?"
+            : "Welcome back"}
+        </h1>
+
+        <p>
+          {isForgot
+            ? "Enter your registered email address to receive a password reset link."
+            : "Sign in to manage your bookings and explore upcoming events."}
+        </p>
+      </header>
+
+      <form
+        className="lg-form"
+        onSubmit={
+          isForgot
+            ? handleForgotPassword
+            : handleLogin
+        }
+        aria-busy={isLoading}
+      >
+        {/* Email address */}
+
+        <div className="lg-field">
+          <label
+            htmlFor="login-email"
+            className="lg-label"
+          >
+            Email address
+          </label>
+
+          <div className="lg-input-wrap">
+            <Icon name="mail" size={20} />
+
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              placeholder="you@example.com"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError("");
+              }}
+              maxLength={254}
+              disabled={isLoading}
+              required
+            />
           </div>
-        </section>
+        </div>
+
+        {/* Password */}
+
+        {!isForgot && (
+          <PasswordField
+            id="login-password"
+            label="Password"
+            placeholder="Enter your password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setError("");
+            }}
+            disabled={isLoading}
+          />
+        )}
+
+        {/* Forgot password */}
+
+        {!isForgot && (
+          <div className="lg-forgot-row">
+            <button
+              type="button"
+              className="lg-text-button"
+              onClick={() => changeMode("forgot")}
+              disabled={isLoading}
+            >
+              Forgot password?
+            </button>
+          </div>
+        )}
+
+        {/* Error */}
+
+        {error && (
+          <div className="lg-error" role="alert">
+            <Icon name="alert" size={20} />
+
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Submit */}
+
+        <button
+          type="submit"
+          className="lg-submit"
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <>
+              <span
+                className="lg-spinner"
+                aria-hidden="true"
+              />
+
+              {isForgot
+                ? "Sending reset link..."
+                : "Signing in..."}
+            </>
+          ) : (
+            <>
+              {isForgot
+                ? "Send Reset Link"
+                : "Sign In"}
+
+              <Icon name="arrow" size={20} />
+            </>
+          )}
+        </button>
+      </form>
+
+      {/* Alternative navigation */}
+
+      <div className="lg-register">
+        {isForgot ? (
+          <button
+            type="button"
+            className="lg-text-button"
+            onClick={() => changeMode("login")}
+            disabled={isLoading}
+          >
+            <Icon name="back" size={17} />
+            Back to Login
+          </button>
+        ) : (
+          <>
+            New to Eventous?{" "}
+
+            <Link href="/register">
+              Create an account
+            </Link>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+/* ---------- Footer ---------- */
+
+function Footer({ authState }) {
+  return (
+    <footer className="footer">
+      <div className="footer-container">
+        <div className="footer-brand">
+          <Logo />
+
+          <p>
+            Discover, book and enjoy events that are worth
+            remembering.
+          </p>
+        </div>
+
+        <div className="footer-column">
+          <h4>Explore</h4>
+
+          <Link href="/events">
+            All events
+          </Link>
+
+          <Link href="/about">
+            About us
+          </Link>
+
+          <Link href="/contact">
+            Contact
+          </Link>
+        </div>
+
+        <div className="footer-column">
+          {authState === "guest" ? (
+            <>
+              <h4>Account</h4>
+
+              <Link
+                href="/login"
+                aria-current="page"
+              >
+                Log in
+              </Link>
+
+              <Link href="/register">
+                Register
+              </Link>
+            </>
+          ) : (
+            <>
+              <h4>Information</h4>
+
+              <Link href="/terms">
+                Terms & Conditions
+              </Link>
+
+              <Link href="/contact">
+                Get help
+              </Link>
+            </>
+          )}
+        </div>
+
+        <div className="footer-column">
+          <h4>Get in touch</h4>
+
+          <Link href="/contact">
+            <Icon name="message" size={18} />
+            Send a message
+          </Link>
+
+          <span>
+            <Icon name="pin" size={18} />
+            Pakistan
+          </span>
+        </div>
       </div>
 
-      <footer className="footer">
-        <div className="footer-container">
-          <div className="footer-brand">
-            <Logo />
-            <p>
-              Discover, book and enjoy events that are worth remembering.
-            </p>
-          </div>
+      <div className="footer-bottom">
+        © 2026 Eventous. All rights reserved.
+      </div>
+    </footer>
+  );
+}
 
-          <div className="footer-column">
-            <h4>Explore</h4>
-            <Link href="/events">All events</Link>
-            <Link href="/about">About us</Link>
-            <Link href="/contact">Contact</Link>
-          </div>
+/* ---------- Main login page ---------- */
 
-          <div className="footer-column">
-            <h4>Account</h4>
-            <Link href="/login">Log in</Link>
-            <Link href="/register">Register</Link>
-          </div>
+export default function LoginPage() {
+  const [authState, setAuthState] = useState("loading");
+  const [mode, setMode] = useState("login");
 
-          <div className="footer-column">
-            <h4>Get in touch</h4>
-            <a href="mailto:hello@eventous.com">
-              <Icon name="mail" size={18} /> hello@eventous.com
-            </a>
-            <span>
-              <Icon name="pin" size={18} /> Pakistan
-            </span>
-          </div>
+  useEffect(() => {
+    let mounted = true;
+    let recoveryDetected = false;
+
+    const params = new URLSearchParams(
+      window.location.search
+    );
+
+    const hashParams = new URLSearchParams(
+      window.location.hash.slice(1)
+    );
+
+    const recoveryRequested =
+      params.get("recovery") === "1";
+
+    const hasError =
+      params.has("error") ||
+      hashParams.has("error") ||
+      hashParams.has("error_code");
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if (!mounted) return;
+
+        setAuthState(
+          session?.user ? "authenticated" : "guest"
+        );
+
+        if (
+          event === "PASSWORD_RECOVERY" &&
+          session?.user
+        ) {
+          recoveryDetected = true;
+          setMode("reset");
+          return;
+        }
+
+        if (event === "SIGNED_OUT") {
+          setMode("login");
+        }
+      }
+    );
+
+    async function loadSession() {
+      try {
+        const { data, error } =
+          await supabase.auth.getSession();
+
+        if (!mounted || recoveryDetected) return;
+
+        const session = data?.session;
+
+        setAuthState(
+          session?.user ? "authenticated" : "guest"
+        );
+
+        if (recoveryRequested) {
+          if (hasError || error || !session?.user) {
+            setMode("expired");
+          } else {
+            setMode("reset");
+          }
+
+          return;
+        }
+
+        if (session?.user) {
+          setMode("authenticated");
+        }
+      } catch {
+        if (!mounted) return;
+
+        setAuthState("guest");
+
+        if (recoveryRequested) {
+          setMode("expired");
+        }
+      }
+    }
+
+    loadSession();
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  return (
+    <div className={`${font.className} lg-root`}>
+      <style>{pageStyles}</style>
+
+      {/* Shared navbar */}
+
+      <Navbar />
+
+      <main className="lg-main">
+        <div className="lg-layout">
+          {/* Event photograph */}
+
+          <LoginVisual />
+
+          {/* Login form */}
+
+          <section
+            className="lg-panel"
+            aria-label="Account access"
+          >
+            {authState === "loading" ? (
+              <div
+                className="lg-loading"
+                role="status"
+              >
+                <span
+                  className="lg-spinner"
+                  aria-hidden="true"
+                />
+
+                Loading account...
+              </div>
+            ) : (
+              <LoginForm
+                mode={mode}
+                setMode={setMode}
+              />
+            )}
+          </section>
         </div>
+      </main>
 
-        <div className="footer-bottom">
-          © 2026 Eventous. All rights reserved.
-        </div>
-      </footer>
-    </main>
+      {/* Shared footer design */}
+
+      <Footer authState={authState} />
+    </div>
   );
 }

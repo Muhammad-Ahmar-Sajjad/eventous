@@ -1,527 +1,915 @@
 "use client";
 
 import Link from "next/link";
+import Navbar from "@/components/Navbar";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useRef, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
-const font = Plus_Jakarta_Sans({ subsets: ["latin"] });
+const font = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  display: "swap",
+});
+
+/* ---------- Page styles ---------- */
 
 const pageStyles = `
-/* ---------- Navbar (glass, readable in light + dark) ---------- */
 
-.navbar {
-  background: rgba(255, 255, 255, 0.72) !important;
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border-bottom: 1px solid rgba(203, 213, 225, 0.8) !important;
-  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+.contact-root {
+  --ct-bg: #f1f5f9;
+  --ct-text: #172033;
+  --ct-muted: #526078;
+  --ct-icon: #9a6009;
+  --ct-accent: #f5a524;
+  --ct-glass: rgba(255,255,255,.62);
+  --ct-border: rgba(255,255,255,.85);
+  --ct-highlight: rgba(255,255,255,.95);
+  --ct-shadow: rgba(15,23,42,.09);
+  --ct-input: rgba(255,255,255,.60);
+  --ct-input-border: rgba(15,23,42,.18);
+  --ct-placeholder: #64748b;
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ct-bg);
+  color: var(--ct-text);
+  -webkit-font-smoothing: antialiased;
 }
 
-.navbar .logo span,
-.nav-links a,
-.login-link {
-  color: #172033 !important;
+.contact-root *,
+.contact-root *::before,
+.contact-root *::after {
+  box-sizing: border-box;
 }
 
-.nav-links a:hover,
-.login-link:hover {
-  color: #475569 !important;
+.contact-root main {
+  flex: 1;
 }
 
-.nav-links a.is-current { color: #172033 !important; }
-
-/* No coloured flash on click / tap, and no yellow autofill */
-.navbar a,
-.navbar button,
-.contact-page a,
-.contact-page button,
-.contact-page input,
-.contact-page select,
-.contact-page textarea {
+.contact-root a,
+.contact-root button,
+.contact-root input,
+.contact-root select,
+.contact-root textarea {
   -webkit-tap-highlight-color: transparent;
 }
 
-.contact-field input:-webkit-autofill,
-.contact-field input:-webkit-autofill:hover,
-.contact-field input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-  -webkit-text-fill-color: #172033 !important;
-  caret-color: #172033;
-}
-.nav-links a.is-current::after { transform: scaleX(1); }
-
-.menu-toggle { color: #172033; }
-
-.nav-links.nav-open {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+.contact-root button,
+.contact-root input,
+.contact-root select,
+.contact-root textarea {
+  font-family: inherit;
 }
 
-.logo svg rect { fill: #172033; }
-
-/* Replace the global yellow focus outline with a neutral one */
-main :focus-visible {
-  outline: 2px solid #172033;
-  outline-offset: 3px;
+.contact-root main :focus-visible {
+  outline: 2px solid var(--ct-text);
+  outline-offset: 4px;
 }
 
-html[data-theme="dark"] main :focus-visible {
-  outline-color: #f8fafc;
+/* ---------- Page layout ---------- */
+
+.contact-page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 36px 24px 80px;
 }
 
-/* ---------- Page background (flat, same as Explore Events) ---------- */
-
-.browse-area { background: #f1f5f9; }
-
-.contact-page { padding-top: 36px; padding-bottom: 80px; }
+/* ---------- Hero ---------- */
 
 .contact-hero {
-  padding: 65px 24px;
-  border-radius: var(--radius);
-  background: rgba(23, 32, 51, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 16px 40px rgba(15, 23, 42, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  position: relative;
+  overflow: hidden;
+  padding: 82px 30px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 24px;
+  background: rgba(23,32,51,.96);
   color: #ffffff;
   text-align: center;
-  animation: fadeUp .7s ease both;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.12),
+    0 16px 40px rgba(15,23,42,.16);
+  animation: ctFadeUp .55s ease both;
 }
 
-.contact-hero .eyebrow { color: #f5a524; }
+.contact-hero-content {
+  max-width: 840px;
+  margin: 0 auto;
+}
+
+.ct-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 15px;
+  color: #f5a524;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .13em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
 
 .contact-hero h1 {
-  margin-top: 12px;
+  max-width: 800px;
+  margin: 0 auto;
   color: #ffffff;
-  font-size: clamp(36px, 5vw, 52px);
+  font-size: clamp(36px,4.8vw,58px);
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.16;
+  letter-spacing: -.048em;
+  text-wrap: balance;
+}
+
+.contact-hero h1 span {
+  color: #f5a524;
 }
 
 .contact-hero p {
   max-width: 620px;
-  margin: 14px auto 0;
-  color: rgba(255,255,255,.8);
+  margin: 22px auto 0;
+  color: rgba(255,255,255,.82);
+  font-size: 17px;
+  font-weight: 450;
   line-height: 1.8;
 }
 
-.contact-info-grid {
+/* ---------- Contact layout ---------- */
+
+.ct-content {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-  margin-top: 36px;
-}
-
-/* ---------- Glass cards ---------- */
-
-.contact-info-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.58);
-  backdrop-filter: blur(18px) saturate(170%);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-  color: #172033;
-  box-shadow:
-    0 8px 28px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  transition: transform .25s, border-color .25s, box-shadow .25s;
-}
-
-.contact-info-card:hover {
-  transform: translateY(-5px);
-  border-color: rgba(23, 32, 51, 0.35);
-  box-shadow:
-    0 16px 36px rgba(15, 23, 42, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-
-.contact-info-icon {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 50px;
-  height: 50px;
-  border-radius: 13px;
-  background: rgba(245, 165, 36, 0.16);
-  color: #d99a20;
-}
-
-.contact-info-card h3 {
-  color: #172033;
-  font-size: var(--text-base);
-  font-weight: 800;
-}
-
-.contact-info-card p, .contact-info-card a {
-  display: block;
-  margin-top: 5px;
-  color: #64748b;
-  font-size: var(--text-sm);
-}
-
-.contact-info-card a:hover { color: #172033; }
-
-.contact-content {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  grid-template-columns:
+    minmax(0,1.45fr)
+    minmax(0,1fr);
   align-items: start;
-  gap: 24px;
+  gap: 28px;
   margin-top: 42px;
 }
 
-.contact-panel {
-  padding: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.58);
-  backdrop-filter: blur(18px) saturate(170%);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-  color: #172033;
+/* ---------- Glass panel ---------- */
+
+.ct-panel {
+  min-width: 0;
+  padding: 36px;
+  border: 1px solid var(--ct-border);
+  border-radius: 24px;
+  background: var(--ct-glass);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  color: var(--ct-text);
   box-shadow:
-    0 8px 28px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    inset 0 1px 0 var(--ct-highlight),
+    0 14px 36px -15px var(--ct-shadow);
+  animation: ctFadeUp .55s .08s ease both;
 }
 
-.contact-panel h2 {
-  margin-bottom: 10px;
-  color: #172033;
-  font-size: var(--text-xl);
+.ct-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.ct-panel-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgba(245,165,36,.22);
+  border-radius: 15px;
+  background: rgba(245,165,36,.13);
+  color: var(--ct-icon);
+}
+
+.ct-panel-header h2 {
+  margin: 0;
+  color: var(--ct-text);
+  font-size: 25px;
   font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -.04em;
 }
 
-.contact-panel > p {
-  margin-bottom: 24px;
-  color: #64748b;
-  font-size: var(--text-sm);
-  line-height: 1.8;
+.ct-panel-header p {
+  margin: 6px 0 0;
+  color: var(--ct-muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.65;
 }
 
-.contact-field {
+/* ---------- Form ---------- */
+
+.ct-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.ct-field {
   display: block;
-  margin-bottom: 18px;
-  color: #172033;
+  min-width: 0;
+}
+
+.ct-field-label {
+  display: block;
+  margin-bottom: 9px;
+  color: var(--ct-text);
+  font-size: 14px;
   font-weight: 700;
+  letter-spacing: -.01em;
 }
 
-.contact-field input, .contact-field textarea, .contact-field select {
-  display: block;
+.ct-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  margin-top: 8px;
-  padding: 13px 15px;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.7);
-  color: #172033;
-  font: inherit;
-  font-weight: 400;
-  transition: border-color .25s, box-shadow .25s, background .25s;
+  min-height: 54px;
+  padding: 0 16px;
+  border: 1px solid var(--ct-input-border);
+  border-radius: 13px;
+  background: var(--ct-input);
+  color: var(--ct-muted);
+  transition:
+    border-color .22s ease,
+    box-shadow .22s ease;
 }
 
-.contact-field input:hover,
-.contact-field textarea:hover,
-.contact-field select:hover { border-color: #94a3b8; }
+.ct-input-wrap svg {
+  flex-shrink: 0;
+}
 
-.contact-field input::placeholder,
-.contact-field textarea::placeholder { color: #94a3b8; }
+.ct-input-wrap:hover {
+  border-color: #94a3b8;
+}
 
-.contact-field textarea { min-height: 145px; resize: vertical; }
+.ct-input-wrap:focus-within {
+  border-color: var(--ct-text);
+  color: var(--ct-text);
+  box-shadow: 0 0 0 3px rgba(100,116,139,.12);
+}
 
-.contact-field input:focus,
-.contact-field textarea:focus,
-.contact-field select:focus {
+.ct-input-wrap input,
+.ct-input-wrap select,
+.ct-input-wrap textarea {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 0;
+  border: 0;
+  border-radius: 0;
   outline: none;
-  border-color: #172033;
-  background: rgba(255, 255, 255, 0.9);
+  background: transparent;
+  color: var(--ct-text);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.ct-input-wrap input:focus,
+.ct-input-wrap select:focus,
+.ct-input-wrap textarea:focus,
+.ct-input-wrap input:focus-visible,
+.ct-input-wrap select:focus-visible,
+.ct-input-wrap textarea:focus-visible {
+  outline: none;
   box-shadow: none;
 }
 
-.contact-form .accent-button { width: 100%; }
-
-.contact-note {
-  margin-top: 12px;
-  color: #64748b;
-  font-size: var(--text-sm);
-  text-align: center;
+.ct-input-wrap input::placeholder,
+.ct-input-wrap textarea::placeholder {
+  color: var(--ct-placeholder);
+  font-weight: 400;
 }
 
-.contact-side {
-  padding: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius);
-  background: rgba(23, 32, 51, 0.94);
-  box-shadow:
-    0 16px 40px rgba(15, 23, 42, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+.ct-input-wrap select {
+  cursor: pointer;
 }
 
-.contact-side h2 {
-  color: #ffffff;
-  font-size: var(--text-xl);
+.ct-input-wrap select:invalid {
+  color: var(--ct-placeholder);
+  font-weight: 400;
+}
+
+.ct-input-wrap select option {
+  background: #ffffff;
+  color: #172033;
+}
+
+.ct-textarea-wrap {
+  align-items: flex-start;
+}
+
+.ct-textarea-wrap > svg {
+  margin-top: 17px;
+}
+
+.ct-input-wrap textarea {
+  min-height: 155px;
+  resize: vertical;
+}
+
+.ct-character-count {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 7px;
+  color: var(--ct-muted);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Autofill ---------- */
+
+.ct-input-wrap input:-webkit-autofill,
+.ct-input-wrap input:-webkit-autofill:hover,
+.ct-input-wrap input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #f8fafc inset;
+  -webkit-text-fill-color: #172033;
+  caret-color: #172033;
+}
+
+/* ---------- Button ---------- */
+
+.ct-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 55px;
+  padding: 15px 24px;
+  border: 0;
+  border-radius: 14px;
+  background: #f5a524;
+  color: #172033;
+  font-size: 16px;
   font-weight: 800;
+  letter-spacing: -.015em;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    background .22s ease,
+    transform .22s ease,
+    box-shadow .22s ease;
 }
 
-.contact-side > p {
-  margin-top: 12px;
-  color: rgba(255,255,255,.72);
-  font-size: var(--text-sm);
-  line-height: 1.8;
+.ct-submit:hover:not(:disabled) {
+  background: #ffb940;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(245,165,36,.2);
 }
 
-.contact-side-item {
+.ct-submit:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.ct-submit svg {
+  transition: transform .22s ease;
+}
+
+.ct-submit:hover:not(:disabled) svg {
+  transform: translateX(3px);
+}
+
+/* ---------- Loading ---------- */
+
+.ct-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ctSpin .7s linear infinite;
+}
+
+@keyframes ctSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Error ---------- */
+
+.ct-error {
   display: flex;
   align-items: flex-start;
-  gap: 13px;
-  margin-top: 26px;
+  gap: 11px;
+  padding: 16px;
+  border: 1px solid rgba(220,38,38,.2);
+  border-radius: 13px;
+  background: rgba(220,38,38,.07);
+  color: #b91c1c;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.7;
 }
 
-.contact-side-item .icon {
+.ct-error svg {
   flex-shrink: 0;
-  margin-top: 2px;
-  color: #f5a524;
+  margin-top: 3px;
 }
 
-.contact-side-item strong { display: block; color: #ffffff; font-size: var(--text-sm); }
+/* ---------- Success ---------- */
 
-.contact-side-item span {
-  display: block;
-  margin-top: 5px;
-  color: rgba(255,255,255,.7);
-  font-size: var(--text-sm);
-}
-
-.contact-side-divider {
-  height: 1px;
-  margin: 28px 0;
-  background: rgba(255,255,255,.15);
-}
-
-.contact-side .side-message {
-  padding: 17px;
-  border: 1px solid rgba(255,255,255,.16);
-  border-radius: 12px;
-  background: rgba(255,255,255,.07);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: rgba(255,255,255,.8);
-  font-size: var(--text-sm);
-  line-height: 1.8;
-}
-
-.contact-success {
-  padding: 40px 20px;
+.ct-success {
+  padding: 48px 10px;
   text-align: center;
-  animation: popIn .5s ease both;
+  animation: ctFadeUp .45s ease both;
 }
 
-.contact-success-mark {
+.ct-success-icon {
   display: grid;
   place-items: center;
-  width: 76px;
-  height: 76px;
-  margin: 0 auto 20px;
+  width: 82px;
+  height: 82px;
+  margin: 0 auto 24px;
+  border: 1px solid rgba(22,163,74,.22);
   border-radius: 50%;
-  background: #dcfce7;
+  background: rgba(22,163,74,.10);
   color: #15803d;
 }
 
-.contact-success h2 {
-  color: #172033;
-  font-size: var(--text-heading);
+.ct-success h2 {
+  margin: 0;
+  color: var(--ct-text);
+  font-size: clamp(27px,3vw,35px);
   font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -.04em;
 }
 
-.contact-success p {
-  max-width: 440px;
-  margin: 12px auto 24px;
-  color: #64748b;
+.ct-success p {
+  max-width: 420px;
+  margin: 16px auto 28px;
+  color: var(--ct-muted);
+  font-size: 15px;
+  font-weight: 450;
   line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.ct-success .ct-submit {
+  width: auto;
+  max-width: 100%;
+  padding: 14px 26px;
+}
+
+/* ---------- Side panel ---------- */
+
+.ct-side {
+  position: sticky;
+  top: 96px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 36px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 24px;
+  background: rgba(23,32,51,.96);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.12),
+    0 16px 40px rgba(15,23,42,.16);
+  animation: ctFadeUp .55s .15s ease both;
+}
+
+.ct-side h2 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 29px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -.04em;
+}
+
+.ct-side-description {
+  margin: 14px 0 0;
+  color: rgba(255,255,255,.78);
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.8;
+}
+
+.ct-side-list {
+  display: grid;
+  gap: 25px;
+  margin-top: 32px;
+}
+
+.ct-side-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.ct-side-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 45px;
+  height: 45px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 13px;
+  background: rgba(255,255,255,.08);
+  color: #f5a524;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.ct-side-item > div:last-child {
+  min-width: 0;
+}
+
+.ct-side-item h3 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.5;
+  letter-spacing: -.015em;
+}
+
+.ct-side-item p {
+  margin: 5px 0 0;
+  color: rgba(255,255,255,.76);
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.75;
+}
+
+.ct-side-divider {
+  height: 1px;
+  margin: 30px 0;
+  background: rgba(255,255,255,.15);
+}
+
+.ct-side-message {
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 16px;
+  background: rgba(255,255,255,.07);
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
+}
+
+.ct-side-message h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 9px;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -.02em;
+}
+
+.ct-side-message h3 svg {
+  flex-shrink: 0;
+  color: #f5a524;
+}
+
+.ct-side-message p {
+  margin: 0;
+  color: rgba(255,255,255,.76);
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.8;
+}
+
+/* ---------- Footer ---------- */
+
+.contact-root .footer {
+  margin-top: auto;
+  color: #ffffff;
+}
+
+.contact-root .footer-container {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+  gap: 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 56px 24px 40px;
+}
+
+.contact-root .footer-brand .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+
+.contact-root .footer-brand p {
+  max-width: 280px;
+  margin-top: 14px;
+  color: rgba(255,255,255,.72);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.contact-root .footer-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.contact-root .footer-column h4 {
+  margin: 0 0 5px;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -.015em;
+}
+
+.contact-root .footer-column a,
+.contact-root .footer-column > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255,255,255,.75);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  transition: color .2s ease;
+}
+
+.contact-root .footer-column a:hover {
+  color: #f5a524;
+}
+
+.contact-root .footer-column svg {
+  flex-shrink: 0;
+}
+
+.contact-root .footer-bottom {
+  padding: 20px 24px;
+  border-top: 1px solid rgba(255,255,255,.12);
+  color: rgba(255,255,255,.68);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
 }
 
 /* ---------- Dark mode ---------- */
 
-html[data-theme="dark"] .browse-area { background: #0b1220; }
-
-html[data-theme="dark"] .navbar {
-  background: rgba(17, 28, 48, 0.68) !important;
-  border-color: rgba(148, 163, 184, 0.2) !important;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+:root[data-theme="dark"] .contact-root {
+  --ct-bg: #0b0f19;
+  --ct-text: #f1f5f9;
+  --ct-muted: #b0bdcd;
+  --ct-icon: #f5b942;
+  --ct-glass: rgba(25,34,50,.65);
+  --ct-border: rgba(255,255,255,.12);
+  --ct-highlight: rgba(255,255,255,.09);
+  --ct-shadow: rgba(0,0,0,.35);
+  --ct-input: rgba(8,15,27,.50);
+  --ct-input-border: rgba(255,255,255,.20);
+  --ct-placeholder: #94a3b8;
 }
 
-html[data-theme="dark"] .navbar .logo span,
-html[data-theme="dark"] .nav-links a,
-html[data-theme="dark"] .login-link,
-html[data-theme="dark"] .menu-toggle {
-  color: #f8fafc !important;
+:root[data-theme="dark"] .contact-hero,
+:root[data-theme="dark"] .ct-side {
+  background: #172033;
+  border-color: rgba(255,255,255,.14);
 }
 
-html[data-theme="dark"] .nav-links a:hover,
-html[data-theme="dark"] .login-link:hover {
-  color: #cbd5e1 !important;
+:root[data-theme="dark"] .ct-input-wrap select option {
+  background: #172033;
+  color: #f1f5f9;
 }
 
-html[data-theme="dark"] .nav-links a.is-current { color: #ffffff !important; }
-
-html[data-theme="dark"] .contact-field input:-webkit-autofill,
-html[data-theme="dark"] .contact-field input:-webkit-autofill:hover,
-html[data-theme="dark"] .contact-field input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
-  -webkit-text-fill-color: #f8fafc !important;
-  caret-color: #f8fafc;
+:root[data-theme="dark"] .ct-input-wrap input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #101827 inset;
+  -webkit-text-fill-color: #f1f5f9;
+  caret-color: #f1f5f9;
 }
 
-html[data-theme="dark"] .nav-links.nav-open {
-  background: rgba(17, 28, 48, 0.96);
+:root[data-theme="dark"] .ct-error {
+  background: rgba(239,68,68,.10);
+  border-color: rgba(248,113,113,.24);
+  color: #fca5a5;
 }
 
-html[data-theme="dark"] .contact-page,
-html[data-theme="dark"] .contact-page h1,
-html[data-theme="dark"] .contact-page h2,
-html[data-theme="dark"] .contact-page h3 {
-  color: #f8fafc;
+:root[data-theme="dark"] .ct-success-icon {
+  background: rgba(34,197,94,.12);
+  color: #4ade80;
 }
 
-html[data-theme="dark"] .contact-info-card,
-html[data-theme="dark"] .contact-panel {
-  background: rgba(23, 32, 51, 0.6);
-  border-color: rgba(148, 163, 184, 0.22);
-  color: #f8fafc;
-  box-shadow:
-    0 8px 28px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+/* ---------- Animation ---------- */
+
+@keyframes ctFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-html[data-theme="dark"] .contact-info-card h3,
-html[data-theme="dark"] .contact-panel h2,
-html[data-theme="dark"] .contact-success h2,
-html[data-theme="dark"] .contact-field {
-  color: #f8fafc;
+/* ---------- Responsive ---------- */
+
+@media (max-width: 960px) {
+  .contact-root .footer-container {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ct-panel,
+  .ct-side {
+    padding: 28px;
+  }
 }
-
-html[data-theme="dark"] .contact-info-card p,
-html[data-theme="dark"] .contact-info-card a,
-html[data-theme="dark"] .contact-panel > p,
-html[data-theme="dark"] .contact-note,
-html[data-theme="dark"] .contact-success p {
-  color: #cbd5e1;
-}
-
-html[data-theme="dark"] .contact-field input,
-html[data-theme="dark"] .contact-field textarea,
-html[data-theme="dark"] .contact-field select {
-  background: rgba(15, 23, 42, 0.6);
-  border-color: rgba(148, 163, 184, 0.35);
-  color: #f8fafc;
-}
-
-html[data-theme="dark"] .contact-field input:hover,
-html[data-theme="dark"] .contact-field textarea:hover,
-html[data-theme="dark"] .contact-field select:hover {
-  border-color: rgba(148, 163, 184, 0.6);
-}
-
-html[data-theme="dark"] .contact-field input:focus,
-html[data-theme="dark"] .contact-field textarea:focus,
-html[data-theme="dark"] .contact-field select:focus {
-  outline: none;
-  border-color: rgba(203, 213, 225, 0.85);
-  background: rgba(15, 23, 42, 0.85);
-  box-shadow: none;
-}
-
-html[data-theme="dark"] .contact-field input::placeholder,
-html[data-theme="dark"] .contact-field textarea::placeholder {
-  color: #94a3b8;
-}
-
-html[data-theme="dark"] .contact-field select option {
-  background: #0f172a;
-  color: #f8fafc;
-}
-
-html[data-theme="dark"] .contact-info-icon {
-  background: rgba(245, 165, 36, 0.14);
-  color: #f5a524;
-}
-
-html[data-theme="dark"] .contact-info-card:hover {
-  border-color: rgba(203, 213, 225, 0.5);
-}
-
-html[data-theme="dark"] .contact-info-card a:hover { color: #ffffff; }
-
-html[data-theme="dark"] .contact-hero,
-html[data-theme="dark"] .contact-side {
-  background: rgba(11, 18, 32, 0.8);
-  border-color: rgba(148, 163, 184, 0.22);
-}
-
-html[data-theme="dark"] .footer {
-  color: #cbd5e1;
-}
-
-html[data-theme="dark"] .footer h4,
-html[data-theme="dark"] .footer a,
-html[data-theme="dark"] .footer-brand .logo span {
-  color: #f8fafc;
-}
-
-html[data-theme="dark"] .footer-bottom { border-color: #334155; }
 
 @media (max-width: 850px) {
-  .contact-info-grid { grid-template-columns: 1fr; }
-  .contact-content { grid-template-columns: 1fr; }
+  .ct-content {
+    grid-template-columns: minmax(0,1fr);
+    gap: 24px;
+    margin-top: 32px;
+  }
+
+  .ct-side {
+    position: static;
+  }
 }
 
 @media (max-width: 620px) {
-  .contact-page { padding-top: 20px; }
-  .contact-hero { padding: 50px 20px; }
-  .contact-panel, .contact-side { padding: 22px; }
-}
-
-/* Fallback when backdrop-filter is not supported */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .navbar,
-  .contact-info-card,
-  .contact-panel {
-    background: rgba(255, 255, 255, 0.96) !important;
+  .contact-page {
+    padding: 24px 16px 60px;
   }
 
-  html[data-theme="dark"] .navbar,
-  html[data-theme="dark"] .contact-info-card,
-  html[data-theme="dark"] .contact-panel {
-    background: rgba(23, 32, 51, 0.96) !important;
+  .contact-hero {
+    padding: 58px 20px;
+    border-radius: 20px;
+  }
+
+  .contact-hero h1 {
+    font-size: clamp(31px,8vw,39px);
+    line-height: 1.2;
+  }
+
+  .contact-hero p {
+    margin-top: 18px;
+    font-size: 15px;
+  }
+
+  .ct-eyebrow {
+    margin-bottom: 12px;
+    font-size: 11px;
+  }
+
+  .ct-content {
+    gap: 20px;
+    margin-top: 26px;
+  }
+
+  .ct-panel,
+  .ct-side {
+    padding: 25px 20px;
+    border-radius: 20px;
+  }
+
+  .ct-panel-header {
+    gap: 12px;
+    margin-bottom: 25px;
+  }
+
+  .ct-panel-icon {
+    width: 45px;
+    height: 45px;
+    border-radius: 13px;
+  }
+
+  .ct-panel-header h2 {
+    font-size: 21px;
+  }
+
+  .ct-panel-header p {
+    font-size: 13px;
+  }
+
+  .ct-form {
+    gap: 20px;
+  }
+
+  .ct-input-wrap {
+    gap: 10px;
+    padding: 0 13px;
+  }
+
+  .ct-input-wrap textarea {
+    min-height: 135px;
+  }
+
+  .ct-submit {
+    min-height: 52px;
+    font-size: 15px;
+  }
+
+  .ct-side h2 {
+    font-size: 25px;
+  }
+
+  .ct-side-item {
+    gap: 12px;
+  }
+
+  .ct-side-message {
+    padding: 17px;
+  }
+
+  .ct-success {
+    padding: 30px 0;
   }
 }
+
+@media (max-width: 560px) {
+  .contact-root .footer-container {
+    grid-template-columns: minmax(0,1fr);
+    gap: 30px;
+    padding: 42px 24px 34px;
+  }
+
+  .contact-root .footer-bottom {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-hero,
+  .ct-panel,
+  .ct-side,
+  .ct-success {
+    animation: none;
+  }
+
+  .ct-submit,
+  .ct-submit svg,
+  .ct-input-wrap {
+    transition: none;
+  }
+
+  .ct-submit:hover,
+  .ct-submit:hover svg {
+    transform: none;
+  }
+}
+
 `;
 
-const navLinks = [
-  { label: "Home", href: "/" },
-  { label: "Explore Events", href: "/events" },
-  { label: "About Us", href: "/about" },
-  { label: "Contact", href: "/contact" },
-];
+/* ---------- Icons ---------- */
 
 const iconPaths = {
-  mail: "M3 6h18v12H3zM3 7l9 6 9-6",
-  phone: "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 3a2 2 0 0 1-.6 1.9L7.7 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.9-.6l3 .5a2 2 0 0 1 2.1 2.4z",
-  pin: "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
-  clock: "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v5l3 2",
-  check: "M5 12.5l4.5 4.5L19 7.5",
-  arrow: "M5 12h14M13 6l6 6-6 6",
-  menu: "M4 7h16M4 12h16M4 17h16",
-  close: "M6 6l12 12M18 6L6 18",
+  mail:
+    "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
+
+  pin:
+    "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+
+  user:
+    "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
+
+  message:
+    "M21 15a2 2 0 0 1-2 2H8l-5 5V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM7 8h10M7 12h6",
+
+  subject:
+    "M4 6h16M4 12h16M4 18h10",
+
+  send:
+    "M22 2L11 13M22 2l-7 20-4-9-9-4z",
+
+  ticket:
+    "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2M15 11v2M15 17v2",
+
+  help:
+    "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM9.1 9a3 3 0 1 1 5.8 1c-.9 1.5-2.9 1.5-2.9 3M12 17h.01",
+
+  info:
+    "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 11v6M12 7h.01",
+
+  alert:
+    "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 7v6M12 17h.01",
+
+  check:
+    "M5 12l4 4L19 6",
+
+  arrow:
+    "M5 12h14M13 6l6 6-6 6",
 };
 
 function Icon({ name, size = 20 }) {
   return (
     <svg
-      className="icon"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -537,375 +925,617 @@ function Icon({ name, size = 20 }) {
   );
 }
 
+/* ---------- Footer logo ---------- */
+
 function Logo() {
   return (
-    <Link href="/" className="logo" aria-label="Eventous home">
-      <svg width="48" height="48" viewBox="4 4 32 32" aria-hidden="true">
-        <rect x="4" y="4" width="32" height="32" rx="9" fill="#172033" />
+    <Link
+      href="/"
+      className="logo"
+      aria-label="Eventous home"
+    >
+      <svg
+        width="48"
+        height="48"
+        viewBox="4 4 32 32"
+        aria-hidden="true"
+      >
+        <rect
+          x="4"
+          y="4"
+          width="32"
+          height="32"
+          rx="9"
+          fill="#172033"
+        />
+
         <path
           d="M8 12h24v5a3 3 0 0 0 0 6v5H8v-5a3 3 0 0 0 0-6z"
           fill="#ffffff"
         />
+
         <path
-          d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6L20 25.5l-1.6-3.9-3.9-1.6 3.9-1.6z"
+          d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6-1.6 3.9-1.6-3.9-3.9-1.6 3.9-1.6z"
           fill="#f5a524"
         />
       </svg>
+
       <span>Eventous</span>
     </Link>
   );
 }
 
-const contactInfo = [
+/* ---------- Form content ---------- */
+
+const subjects = [
+  "General Inquiry",
+  "Booking Support",
+  "Event Organizer",
+  "Technical Issue",
+  "Feedback",
+  "Other",
+];
+
+const initialForm = {
+  name: "",
+  email: "",
+  subject: "",
+  message: "",
+};
+
+const contactDetails = [
   {
-    icon: "mail",
-    title: "Email Us",
-    value: "hello@eventous.com",
-    href: "mailto:hello@eventous.com"
+    icon: "ticket",
+    title: "Booking Assistance",
+    description:
+      "Get help with ticket reservations and booking details.",
   },
   {
-    icon: "phone",
-    title: "Call Us",
-    value: "Contact information coming soon",
-    href: null
+    icon: "help",
+    title: "General Inquiries",
+    description:
+      "Ask about events, account access or technical issues.",
+  },
+  {
+    icon: "message",
+    title: "Feedback",
+    description:
+      "Share your suggestions and help us improve Eventous.",
   },
   {
     icon: "pin",
-    title: "Our Location",
-    value: "Pakistan",
-    href: null
-  }
+    title: "Location",
+    description: "Pakistan",
+  },
 ];
 
-export default function ContactPage() {
-  const [menuOpen, setMenuOpen] = useState(false);
+/* ---------- Contact form ---------- */
 
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    subject: "",
-    message: ""
-  });
-
+function ContactForm() {
+  const [formData, setFormData] = useState(initialForm);
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const panelRef = useRef(null);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("eventous-theme") || "light";
-    document.documentElement.setAttribute("data-theme", savedTheme);
-  }, []);
+  const submittingRef = useRef(false);
+  const successRef = useRef(null);
 
   useEffect(() => {
     if (submitted) {
-      panelRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-      });
+      successRef.current?.focus();
     }
   }, [submitted]);
 
   const updateForm = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    const { name, value } = e.target;
+
+    setFormData((current) => ({
+      ...current,
+      [name]: value,
+    }));
+
+    setError("");
   };
 
-  const handleSubmit = (e) => {
+  /* ---------- Save message to Supabase ---------- */
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+
+    if (submittingRef.current || submitted) {
+      return;
+    }
+
+    setError("");
+
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+    const subject = formData.subject;
+    const message = formData.message.trim();
+
+    if (name.length < 2 || name.length > 100) {
+      setError(
+        "Please enter a valid full name."
+      );
+      return;
+    }
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(email) || email.length > 254) {
+      setError(
+        "Please enter a valid email address."
+      );
+      return;
+    }
+
+    if (!subjects.includes(subject)) {
+      setError(
+        "Please select a subject."
+      );
+      return;
+    }
+
+    if (message.length < 10) {
+      setError(
+        "Your message must contain at least 10 characters."
+      );
+      return;
+    }
+
+    if (message.length > 1000) {
+      setError(
+        "Your message cannot exceed 1,000 characters."
+      );
+      return;
+    }
+
+    submittingRef.current = true;
+    setSubmitting(true);
+
+    try {
+      const { error: databaseError } = await supabase
+        .from("contact_messages")
+        .insert({
+          name,
+          email,
+          subject,
+          message,
+        });
+
+      if (databaseError) {
+        throw databaseError;
+      }
+
+      setSubmitted(true);
+    } catch (err) {
+      console.error("Contact submission error:", err);
+
+      if (err?.code === "23514") {
+        setError(
+          "Please check your details and try again."
+        );
+      } else if (err?.code === "42501") {
+        setError(
+          "Message submission is currently unavailable."
+        );
+      } else {
+        setError(
+          "We could not confirm your submission. Please check your connection and try again."
+        );
+      }
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   const resetForm = () => {
-    setFormData({
-      name: "",
-      email: "",
-      subject: "",
-      message: ""
-    });
+    setFormData(initialForm);
+    setError("");
     setSubmitted(false);
   };
 
-  return (
-    <main className={font.className}>
-      <style>{pageStyles}</style>
+  /* ---------- Success screen ---------- */
 
-      <nav className="navbar">
-        <div className="nav-container">
-          <Logo />
-
-          <div className={`nav-links ${menuOpen ? "nav-open" : ""}`}>
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={link.href === "/contact" ? "is-current" : undefined}
-                onClick={() => setMenuOpen(false)}
-              >
-                {link.label}
-              </Link>
-            ))}
-
-            <Link href="/login" className="mobile-only">Log in</Link>
-            <Link href="/register" className="mobile-only">Get started</Link>
+  if (submitted) {
+    return (
+      <section className="ct-panel">
+        <div
+          className="ct-success"
+          ref={successRef}
+          tabIndex={-1}
+          role="status"
+        >
+          <div className="ct-success-icon">
+            <Icon name="check" size={42} />
           </div>
 
-          <div className="nav-actions">
-            <Link href="/login" className="login-link">Log in</Link>
-            <Link href="/register" className="primary-button">Get started</Link>
-          </div>
+          <h2>Message Received!</h2>
+
+          <p>
+            Thank you, <strong>{formData.name.trim()}</strong>.
+            Your message has been received and saved for
+            our team to review.
+          </p>
 
           <button
             type="button"
-            className="menu-toggle"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={menuOpen}
+            className="ct-submit"
+            onClick={resetForm}
           >
-            <Icon name={menuOpen ? "close" : "menu"} size={26} />
+            Send Another Message
+            <Icon name="arrow" size={19} />
           </button>
         </div>
-      </nav>
+      </section>
+    );
+  }
 
-      <div className="browse-area">
-        <div className="section-container contact-page">
+  /* ---------- Form interface ---------- */
 
-          <section className="contact-hero">
-            <span className="eyebrow">We would love to hear from you</span>
+  return (
+    <section
+      className="ct-panel"
+      aria-labelledby="contact-form-title"
+    >
+      <div className="ct-panel-header">
+        <div className="ct-panel-icon">
+          <Icon name="message" size={26} />
+        </div>
 
-            <h1>Let's Start a Conversation</h1>
+        <div>
+          <h2 id="contact-form-title">
+            Send Us a Message
+          </h2>
 
-            <p>
-              Have a question, suggestion or need help with an event?
-              Send us a message and let us know how we can help.
-            </p>
-          </section>
-
-          <section className="contact-info-grid">
-            {contactInfo.map((info) => (
-              <article className="contact-info-card" key={info.title}>
-                <div className="contact-info-icon">
-                  <Icon name={info.icon} size={23} />
-                </div>
-
-                <div>
-                  <h3>{info.title}</h3>
-
-                  {info.href ? (
-                    <a href={info.href}>{info.value}</a>
-                  ) : (
-                    <p>{info.value}</p>
-                  )}
-                </div>
-              </article>
-            ))}
-          </section>
-
-          <section className="contact-content">
-
-            <div className="contact-panel" ref={panelRef}>
-
-              {submitted ? (
-                <div className="contact-success">
-                  <div className="contact-success-mark">
-                    <Icon name="check" size={40} />
-                  </div>
-
-                  <h2>Message Submitted!</h2>
-
-                  <p>
-                    Thank you, {formData.name}. Your demo message has
-                    been submitted successfully. Our contact system
-                    will be connected to the backend later.
-                  </p>
-
-                  <button
-                    type="button"
-                    className="primary-button"
-                    onClick={resetForm}
-                  >
-                    Send Another Message
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <h2>Send Us a Message</h2>
-
-                  <p>
-                    Fill in the details below. All fields are required.
-                  </p>
-
-                  <form className="contact-form" onSubmit={handleSubmit}>
-
-                    <label className="contact-field">
-                      Full Name
-
-                      <input
-                        type="text"
-                        name="name"
-                        value={formData.name}
-                        onChange={updateForm}
-                        placeholder="Enter your full name"
-                        autoComplete="name"
-                        required
-                      />
-                    </label>
-
-                    <label className="contact-field">
-                      Email Address
-
-                      <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={updateForm}
-                        placeholder="Enter your email address"
-                        autoComplete="email"
-                        required
-                      />
-                    </label>
-
-                    <label className="contact-field">
-                      Subject
-
-                      <select
-                        name="subject"
-                        value={formData.subject}
-                        onChange={updateForm}
-                        required
-                      >
-                        <option value="" disabled>Select a subject</option>
-                        <option value="General Inquiry">General Inquiry</option>
-                        <option value="Booking Support">Booking Support</option>
-                        <option value="Event Organizer">Event Organizer</option>
-                        <option value="Technical Issue">Technical Issue</option>
-                        <option value="Feedback">Feedback</option>
-                        <option value="Other">Other</option>
-                      </select>
-                    </label>
-
-                    <label className="contact-field">
-                      Your Message
-
-                      <textarea
-                        name="message"
-                        value={formData.message}
-                        onChange={updateForm}
-                        placeholder="Write your message here..."
-                        minLength={10}
-                        required
-                      />
-                    </label>
-
-                    <button type="submit" className="accent-button">
-                      Send Message <Icon name="arrow" />
-                    </button>
-
-                    <p className="contact-note">
-                      Demo form only. Messages are not stored yet.
-                    </p>
-
-                  </form>
-                </>
-              )}
-
-            </div>
-
-            <aside className="contact-side">
-              <h2>Get in Touch</h2>
-
-              <p>
-                Whether you are attending an event or organizing one,
-                we want to make your experience easier.
-              </p>
-
-              <div className="contact-side-item">
-                <Icon name="mail" size={21} />
-                <div>
-                  <strong>Email Support</strong>
-                  <span>hello@eventous.com</span>
-                </div>
-              </div>
-
-              <div className="contact-side-item">
-                <Icon name="clock" size={21} />
-                <div>
-                  <strong>Response Time</strong>
-                  <span>Response information coming soon</span>
-                </div>
-              </div>
-
-              <div className="contact-side-item">
-                <Icon name="pin" size={21} />
-                <div>
-                  <strong>Location</strong>
-                  <span>Pakistan</span>
-                </div>
-              </div>
-
-              <div className="contact-side-divider"></div>
-
-              <div className="contact-side-item">
-                <Icon name="check" size={21} />
-                <div>
-                  <strong>How Can We Help?</strong>
-                  <span>Bookings, events, suggestions and general questions.</span>
-                </div>
-              </div>
-
-              <div className="contact-side-divider"></div>
-
-              <div className="side-message">
-                Your feedback helps us improve Eventous and build
-                a better event experience for everyone.
-              </div>
-            </aside>
-
-          </section>
-
+          <p>All fields are required.</p>
         </div>
       </div>
 
-      <footer className="footer">
-        <div className="footer-container">
+      <form
+        className="ct-form"
+        onSubmit={handleSubmit}
+        aria-busy={submitting}
+      >
+        {/* Full name */}
 
-          <div className="footer-brand">
-            <Logo />
+        <label className="ct-field">
+          <span className="ct-field-label">
+            Full name
+          </span>
+
+          <span className="ct-input-wrap">
+            <Icon name="user" />
+
+            <input
+              type="text"
+              name="name"
+              value={formData.name}
+              onChange={updateForm}
+              placeholder="Enter your full name"
+              autoComplete="name"
+              minLength={2}
+              maxLength={100}
+              disabled={submitting}
+              required
+            />
+          </span>
+        </label>
+
+        {/* Email */}
+
+        <label className="ct-field">
+          <span className="ct-field-label">
+            Email address
+          </span>
+
+          <span className="ct-input-wrap">
+            <Icon name="mail" />
+
+            <input
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={updateForm}
+              placeholder="you@example.com"
+              autoComplete="email"
+              maxLength={254}
+              disabled={submitting}
+              required
+            />
+          </span>
+        </label>
+
+        {/* Subject */}
+
+        <label className="ct-field">
+          <span className="ct-field-label">
+            Subject
+          </span>
+
+          <span className="ct-input-wrap">
+            <Icon name="subject" />
+
+            <select
+              name="subject"
+              value={formData.subject}
+              onChange={updateForm}
+              disabled={submitting}
+              required
+            >
+              <option value="" disabled>
+                Select a subject
+              </option>
+
+              {subjects.map((subject) => (
+                <option key={subject} value={subject}>
+                  {subject}
+                </option>
+              ))}
+            </select>
+          </span>
+        </label>
+
+        {/* Message */}
+
+        <label className="ct-field">
+          <span className="ct-field-label">
+            Your message
+          </span>
+
+          <span className="ct-input-wrap ct-textarea-wrap">
+            <Icon name="message" />
+
+            <textarea
+              name="message"
+              value={formData.message}
+              onChange={updateForm}
+              placeholder="Tell us how we can help..."
+              minLength={10}
+              maxLength={1000}
+              aria-describedby="message-count"
+              disabled={submitting}
+              required
+            />
+          </span>
+
+          <span
+            className="ct-character-count"
+            id="message-count"
+          >
+            {formData.message.length} / 1,000
+          </span>
+        </label>
+
+        {/* Error */}
+
+        {error && (
+          <div className="ct-error" role="alert">
+            <Icon name="alert" />
+
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Submit */}
+
+        <button
+          type="submit"
+          className="ct-submit"
+          disabled={submitting}
+        >
+          {submitting ? (
+            <>
+              <span
+                className="ct-spinner"
+                aria-hidden="true"
+              />
+
+              Sending message...
+            </>
+          ) : (
+            <>
+              Send Message
+              <Icon name="send" size={19} />
+            </>
+          )}
+        </button>
+      </form>
+    </section>
+  );
+}
+
+/* ---------- Contact sidebar ---------- */
+
+function ContactSidebar() {
+  return (
+    <aside
+      className="ct-side"
+      aria-labelledby="contact-info-title"
+    >
+      <span className="ct-eyebrow">
+        Contact information
+      </span>
+
+      <h2 id="contact-info-title">
+        Get in Touch
+      </h2>
+
+      <p className="ct-side-description">
+        Need help with an event or your account?
+        Send us a message and let us know how we
+        can assist you.
+      </p>
+
+      <div className="ct-side-list">
+        {contactDetails.map((item) => (
+          <div
+            className="ct-side-item"
+            key={item.title}
+          >
+            <div className="ct-side-icon">
+              <Icon name={item.icon} size={21} />
+            </div>
+
+            <div>
+              <h3>{item.title}</h3>
+
+              <p>{item.description}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div
+        className="ct-side-divider"
+        aria-hidden="true"
+      />
+
+      <div className="ct-side-message">
+        <h3>
+          <Icon name="info" size={19} />
+          Booking inquiries
+        </h3>
+
+        <p>
+          Include your booking ID and event name so
+          we can identify your reservation. Please
+          keep passwords and payment details private.
+        </p>
+      </div>
+    </aside>
+  );
+}
+
+/* ---------- Footer ---------- */
+
+function Footer() {
+  const [authState, setAuthState] = useState("loading");
+
+  useEffect(() => {
+    let mounted = true;
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+
+      setAuthState(
+        session?.user ? "authenticated" : "guest"
+      );
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  return (
+    <footer className="footer">
+      <div className="footer-container">
+        <div className="footer-brand">
+          <Logo />
+
+          <p>
+            Discover, book and enjoy events that are worth
+            remembering.
+          </p>
+        </div>
+
+        <div className="footer-column">
+          <h4>Explore</h4>
+
+          <Link href="/events">All events</Link>
+
+          <Link href="/about">About us</Link>
+
+          <Link href="/contact" aria-current="page">
+            Contact
+          </Link>
+        </div>
+
+        <div className="footer-column">
+          {authState === "guest" ? (
+            <>
+              <h4>Account</h4>
+
+              <Link href="/login">Log in</Link>
+
+              <Link href="/register">Register</Link>
+            </>
+          ) : (
+            <>
+              <h4>Information</h4>
+
+              <Link href="/terms">
+                Terms & Conditions
+              </Link>
+
+              <Link href="/contact">Get help</Link>
+            </>
+          )}
+        </div>
+
+        <div className="footer-column">
+          <h4>Get in touch</h4>
+
+          <a href="#contact-form-title">
+            <Icon name="message" size={18} />
+            Send a message
+          </a>
+
+          <span>
+            <Icon name="pin" size={18} />
+            Pakistan
+          </span>
+        </div>
+      </div>
+
+      <div className="footer-bottom">
+        © 2026 Eventous. All rights reserved.
+      </div>
+    </footer>
+  );
+}
+
+/* ---------- Main page ---------- */
+
+export default function ContactPage() {
+  return (
+    <div className={`${font.className} contact-root`}>
+      <style>{pageStyles}</style>
+
+      <Navbar />
+
+      <main className="contact-page">
+        <header className="contact-hero">
+          <div className="contact-hero-content">
+            <span className="ct-eyebrow">
+              Contact Eventous
+            </span>
+
+            <h1>
+              Let&apos;s Start a{" "}
+              <span>Conversation.</span>
+            </h1>
+
             <p>
-              Discover, book and enjoy events that are worth remembering.
+              Have a question, suggestion or need help
+              with an event? Get in touch with our team.
             </p>
           </div>
+        </header>
 
-          <div className="footer-column">
-            <h4>Explore</h4>
-            <Link href="/events">All events</Link>
-            <Link href="/about">About us</Link>
-            <Link href="/contact">Contact</Link>
-          </div>
+        <div className="ct-content">
+          <ContactForm />
 
-          <div className="footer-column">
-            <h4>Account</h4>
-            <Link href="/login">Log in</Link>
-            <Link href="/register">Register</Link>
-          </div>
-
-          <div className="footer-column">
-            <h4>Get in touch</h4>
-            <a href="mailto:hello@eventous.com">
-              <Icon name="mail" size={18} /> hello@eventous.com
-            </a>
-            <span>
-              <Icon name="pin" size={18} /> Pakistan
-            </span>
-          </div>
-
+          <ContactSidebar />
         </div>
+      </main>
 
-        <div className="footer-bottom">
-          © 2026 Eventous. All rights reserved.
-        </div>
-      </footer>
-
-    </main>
+      <Footer />
+    </div>
   );
 }
