@@ -1,6 +1,5 @@
 "use client";
 
-import Navbar from "@/components/Navbar";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Plus_Jakarta_Sans } from "next/font/google";
@@ -1035,7 +1034,7 @@ function Details({ eventId }) {
   return (
     <div className={font.className + " ed-root"}>
       <style>{pageStyles}</style>
-      <Navbar />
+
       <main className="ed-main">
         {event ? (
           <EventContent event={event} />

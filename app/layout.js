@@ -1,4 +1,5 @@
 import { Geist, Geist_Mono } from "next/font/google";
+import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import "./globals.css";
 
@@ -24,9 +25,10 @@ export default function RootLayout({ children }) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="eventous-body">
+      <body className="eventous-body flex min-h-screen flex-col antialiased" style={{fontFamily:"var(--font-geist-sans), sans-serif"}}>
+        <Navbar />
 
-        <div className="eventous-page-content">
+        <div className="eventous-page-content min-w-0 w-full flex-1">
           {children}
         </div>
 

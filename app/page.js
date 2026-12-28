@@ -1,6 +1,6 @@
 "use client";
+import EventPoster from "@/components/EventPoster";
 
-import Navbar from "@/components/Navbar";
 import Link from "next/link";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
@@ -420,10 +420,8 @@ const homeStyles = `
 /* ---------- Featured event cards ---------- */
 
 .ev-home .event-grid {
-  display: grid;
   grid-template-columns:
     repeat(auto-fit, minmax(min(100%, 310px), 1fr));
-  gap: 24px;
 }
 
 .ev-home .event-card {
@@ -943,14 +941,7 @@ function FeaturedTicket({ event, loading, failed }) {
     <aside className="ticket">
       {/* Featured image */}
 
-      <div
-        className="ticket-image"
-        role="img"
-        aria-label={event.title}
-        style={{
-          backgroundImage: photo(event.image, 900),
-        }}
-      />
+      <EventPoster className="ticket-image" image={event.image} />
 
       {/* Featured information */}
 
@@ -1003,14 +994,7 @@ function EventCard({ event, isSaved, onSave }) {
   return (
     <article className="event-card">
       <div className="event-media">
-        <div
-          className="event-image"
-          role="img"
-          aria-label={event.title}
-          style={{
-            backgroundImage: photo(event.image, 900),
-          }}
-        />
+        <EventPoster className="event-image" image={event.image} />
 
         <span className="event-category">{event.category}</span>
 
@@ -1263,7 +1247,7 @@ export default function Home() {
 
       {/* Shared navbar */}
 
-      <Navbar />
+
 
       <main className="ev-home">
         {/* Hero section */}
@@ -1409,7 +1393,7 @@ export default function Home() {
                 </Link>
               </div>
 
-              <div className="event-grid">
+              <div className="event-grid grid gap-4 md:gap-6">
                 {filteredEvents.map((event) => (
                   <EventCard
                     key={event.id}

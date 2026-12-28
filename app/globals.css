@@ -1,3 +1,9 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@source "./";
+@source "../components";
+
 
 /* Eventous global styles.
    Solid colors only. Surfaces are liquid glass: translucent fill,
@@ -715,11 +721,7 @@ p {
 
 /* ---------- Event cards ---------- */
 
-.event-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 24px;
-}
+.event-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
 
 .event-card {
   display: flex;
@@ -1098,18 +1100,7 @@ html[data-theme="dark"] .footer {
    EVENTOUS — GLOBAL DARK FOOTER
 ========================================= */
 
-.eventous-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  margin: 0;
-}
-
-.eventous-page-content {
-  flex: 1;
-  width: 100%;
-  min-width: 0;
-}
+.eventous-body { margin: 0; }
 
 /* ---------- Footer ---------- */
 

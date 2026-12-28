@@ -1,7 +1,7 @@
 "use client";
+import EventPoster from "@/components/EventPoster";
 
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -13,26 +13,6 @@ const font = Plus_Jakarta_Sans({
 
 /* ---------- Event data ---------- */
 
-const bannerImage = "photo-1511578314322-379afb476865";
-function photo(id, width) {
-  const fallback = "https://images.unsplash.com/" + bannerImage;
-  let url;
-  try {
-    url = new URL(
-      id?.startsWith("photo-") ? "https://images.unsplash.com/" + id : id,
-    );
-    if (url.protocol !== "https:") throw new Error();
-  } catch {
-    url = new URL(fallback);
-  }
-  if (url.hostname === "images.unsplash.com") {
-    url.searchParams.set("w", width);
-    url.searchParams.set("auto", "format");
-    url.searchParams.set("fit", "crop");
-    url.searchParams.set("q", "85");
-  }
-  return 'url("' + url.href + '")';
-}
 
 /* ---------- Pakistan date and time ---------- */
 
@@ -919,14 +899,7 @@ function EventCard({ event }) {
   return (
     <article className="bk-card">
       <div className="bk-media">
-        <div
-          className="bk-image"
-          role="img"
-          aria-label={event.title}
-          style={{
-            backgroundImage: photo(event.image, 900),
-          }}
-        />
+        <EventPoster className="bk-image" image={event.image} />
 
         <span className="bk-category">
           <Icon name="ticket" size={16} />
@@ -1211,7 +1184,7 @@ export default function BookingPage() {
     <div className={`${font.className} booking-root`}>
       <style>{pageStyles}</style>
 
-      <Navbar />
+
 
       <main className="bk-page">
         <Suspense fallback={<BookingLoading />}>

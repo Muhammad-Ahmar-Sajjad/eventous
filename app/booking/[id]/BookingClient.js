@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -1693,7 +1692,7 @@ export default function BookingClient({ id }) {
     <div className={`${font.className} eb-root`}>
       <style>{pageStyles}</style>
 
-      <Navbar />
+
 
       <main className="eb-main">
         <Suspense fallback={<Loading />}>

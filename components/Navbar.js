@@ -1471,6 +1471,15 @@ function SettingsPanel({ user, onUpdated }) {
 
 export default function Navbar() {
   const [user, setUser] = useState(null);
+  const [staffRole,setStaffRole]=useState(null);
+  useEffect(()=>{
+    let active=true;
+    setStaffRole(null);
+    if(user?.id) supabase.rpc("current_user_role").then(({data})=>{
+      if(active) setStaffRole(data);
+    });
+    return ()=>{active=false};
+  },[user?.id]);
   const [authLoading, setAuthLoading] = useState(true);
   const [theme, setTheme] = useState("light");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -2091,6 +2100,12 @@ export default function Navbar() {
                     </Link>
                   ))}
 
+                  {["worker","admin"].includes(staffRole) && (
+                    <Link href={staffRole==="worker"?"/worker":"/admin"} className="ev-menu-item" onClick={closeMenu}>
+                      <Icon name="ticket" size={21}/>
+                      <span>{staffRole==="worker"?"Worker Dashboard":"Admin Dashboard"}</span>
+                    </Link>
+                  )}
                   <Link
                     href="/booking"
                     className="ev-menu-item"

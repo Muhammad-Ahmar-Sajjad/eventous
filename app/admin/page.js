@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import "./console.css";
 
+
 const tabs = {
   Overview: LayoutDashboard,
   Events: CalendarDays,
@@ -478,6 +479,7 @@ export default function Admin() {
             {name==="Users"?"Add user":"New "+item}
           </button>
         </div>
+        {tab==="Users" && <Assignments users={data.Users} events={data.Events} />}
         {error && !modal && <p role="alert">{error}</p>}
         <p role="status">{busy ? "Updating…" : note}</p>
         {overview && (
@@ -916,4 +918,49 @@ export default function Admin() {
       )}
     </div>
   );
+}
+
+function Assignments({users,events}){
+  const workers=users.filter(u=>u.role==="worker");
+  const [rows,setRows]=useState([]),[busy,setBusy]=useState(true),[error,setError]=useState("");
+  useEffect(()=>{
+    let active=true;
+    setBusy(true);
+    supabase.rpc("eventous_staff",{p_action:"list"}).then(({data,error})=>{
+      if(!active)return;
+      setRows(data||[]);setError(error?.message||"");setBusy(false);
+    });
+    return ()=>{active=false};
+  },[users]);
+  async function change(action,worker,event){
+    if(busy)return;
+    setBusy(true);setError("");
+    try{
+      const {data,error}=await supabase.rpc("eventous_staff",{p_action:action,p_worker:worker,p_event:event});
+      if(error)throw error;
+      setRows(data);
+    }catch(e){setError(e.message)}finally{setBusy(false)}
+  }
+  return <section className="deskBox">
+    <div className="deskTools"><h2>Worker assignments</h2></div>
+    {workers.length?<form className="deskTools" onSubmit={e=>{
+      e.preventDefault();const f=new FormData(e.currentTarget);
+      change("assign",f.get("worker"),f.get("event"));
+    }}>
+      <select aria-label="Worker" name="worker" required defaultValue="">
+        <option value="" disabled>Select worker</option>
+        {workers.map(u=><option disabled={u.access==="Disabled"} key={u.id} value={u.id}>{u.full_name} · {u.email}</option>)}
+      </select>
+      <select aria-label="Event" name="event" required defaultValue="">
+        <option value="" disabled>Select event</option>
+        {events.map(e=><option key={e.id} value={e.id}>{e.title} · {e.event_date}</option>)}
+      </select>
+      <button className="gold" disabled={busy}>Assign event</button>
+    </form>:<p className="deskEmpty">Edit a user below and choose Worker to assign an event.</p>}
+    {error&&<p role="alert">{error}</p>}
+    {rows.map(r=><div className="deskLine" key={r.worker_id+":"+r.event_id}>
+      <span>{workers.find(u=>u.id===r.worker_id)?.email} · {events.find(e=>e.id===r.event_id)?.title||("#"+r.event_id)}</span>
+      <button style={{marginLeft:"auto"}} disabled={busy} onClick={()=>change("unassign",r.worker_id,r.event_id)}>Unassign</button>
+    </div>)}
+  </section>
 }

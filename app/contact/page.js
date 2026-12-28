@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -1571,7 +1570,7 @@ export default function ContactPage() {
     <div className={`${font.className} contact-root`}>
       <style>{pageStyles}</style>
 
-      <Navbar />
+
 
       <main className="contact-page">
         <header className="contact-hero">

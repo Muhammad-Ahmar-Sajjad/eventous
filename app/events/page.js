@@ -1,6 +1,6 @@
 "use client";
+import EventPoster from "@/components/EventPoster";
 
-import Navbar from "@/components/Navbar";
 import Link from "next/link";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
@@ -251,26 +251,6 @@ const categoryStyles = [
 
 /* ---------- Helpers ---------- */
 
-const bannerImage = "photo-1511578314322-379afb476865";
-function photo(id, width) {
-  const fallback = "https://images.unsplash.com/" + bannerImage;
-  let url;
-  try {
-    url = new URL(
-      id?.startsWith("photo-") ? "https://images.unsplash.com/" + id : id,
-    );
-    if (url.protocol !== "https:") throw new Error();
-  } catch {
-    url = new URL(fallback);
-  }
-  if (url.hostname === "images.unsplash.com") {
-    url.searchParams.set("w", width);
-    url.searchParams.set("auto", "format");
-    url.searchParams.set("fit", "crop");
-    url.searchParams.set("q", "85");
-  }
-  return 'url("' + url.href + '")';
-}
 
 /* ---------- Pakistan date and time ---------- */
 
@@ -355,14 +335,7 @@ function EventCard({ event, isSaved, onSave }) {
   return (
     <article className="event-card">
       <div className="event-media">
-        <div
-          className="event-image"
-          role="img"
-          aria-label={event.title}
-          style={{
-            backgroundImage: photo(event.image, 900),
-          }}
-        />
+        <EventPoster className="event-image" image={event.image} />
 
         <span className="event-category">{event.category}</span>
 
@@ -596,7 +569,7 @@ export default function EventsPage() {
 
       {/* Shared navigation */}
 
-      <Navbar />
+
 
       {/* Main content */}
 
@@ -674,7 +647,7 @@ export default function EventsPage() {
 
           {/* Event cards */}
 
-          <div className="event-grid">
+          <div className="event-grid grid gap-4 md:gap-6">
             {filteredEvents.map((event) => (
               <EventCard
                 key={event.id}

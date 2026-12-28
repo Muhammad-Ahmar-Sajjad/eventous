@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -1088,7 +1087,7 @@ export default function TermsPage() {
 
       {/* Shared navbar */}
 
-      <Navbar />
+
 
       <main className="tm-page">
         {/* Hero */}

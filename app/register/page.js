@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -1799,7 +1798,7 @@ export default function RegisterPage() {
 
       {/* Shared glass navbar */}
 
-      <Navbar />
+
 
       <main className="rg-main">
         <div className="rg-layout">
@@ -1838,4 +1837,4 @@ export default function RegisterPage() {
 
     </div>
   );
-}
+}s

@@ -1,7 +1,7 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import { useRouter } from "next/navigation";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useRef, useState } from "react";
@@ -121,7 +121,7 @@ const pageStyles = `
   position: absolute;
   inset: 0;
   z-index: 0;
-  background-image: url("/login.png");
+  
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
@@ -165,7 +165,7 @@ const pageStyles = `
   position: absolute;
   inset: 0;
  z-index: -2;
-background-image: url("/login.png");
+
 background-size: cover;
 background-position: center;
 background-repeat: no-repeat;
@@ -1167,8 +1167,8 @@ function LoginVisual() {
       className="lg-visual"
       aria-label="Eventous account benefits"
     >
-      <div
-        className="lg-visual-image"
+      <Image src="/login.png" alt="" fill sizes="(max-width: 900px) 100vw, 540px"
+        className="lg-visual-image object-contain"
         aria-hidden="true"
       />
 
@@ -1328,6 +1328,8 @@ async function resolveDestination() {
   if (error || !role) {
     throw new Error("Account role unavailable");
   }
+
+  if (role === "worker") return "/worker";
 
   if (role === "admin") {
     return "/admin";
@@ -2056,7 +2058,7 @@ export default function LoginPage() {
 
       {/* Shared navbar */}
 
-      <Navbar />
+
 
       <main className="lg-main">
         <div className="lg-layout">
