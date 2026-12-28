@@ -1430,7 +1430,7 @@ try {
   return;
 }
 
-rwindow.location.replace(destination);
+window.location.replace(destination);
 
 
     } catch (err) {
