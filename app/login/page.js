@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -1356,7 +1355,6 @@ async function resolveDestination() {
 /* ---------- Authentication form ---------- */
 
 function LoginForm({ mode, setMode }) {
-  const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -1432,8 +1430,7 @@ try {
   return;
 }
 
-router.replace(destination);
-router.refresh();
+rwindow.location.replace(destination);
 
 
     } catch (err) {
