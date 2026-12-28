@@ -1837,4 +1837,4 @@ export default function RegisterPage() {
 
     </div>
   );
-}s
+}
