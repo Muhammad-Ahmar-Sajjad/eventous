@@ -1318,6 +1318,39 @@ function getLoginDestination() {
   }
 }
 
+/* ---------- Role-based login redirect ---------- */
+
+async function resolveDestination() {
+  const { data: role, error } = await supabase.rpc(
+    "current_user_role"
+  );
+
+  if (error || !role) {
+    throw new Error("Account role unavailable");
+  }
+
+  if (role === "admin") {
+    return "/admin";
+  }
+
+  const next = getLoginDestination();
+
+  if (!next.startsWith("/") || next.startsWith("//")) {
+    return "/";
+  }
+
+  const path = new URL(
+    next,
+    window.location.origin
+  ).pathname;
+
+  if (/^\/(admin|api)(\/|$)/i.test(path)) {
+    return "/";
+  }
+
+  return next;
+}
+
 /* ---------- Authentication form ---------- */
 
 function LoginForm({ mode, setMode }) {
@@ -1385,10 +1418,22 @@ function LoginForm({ mode, setMode }) {
         return;
       }
 
-      const destination = getLoginDestination();
+      let destination;
 
-      router.replace(destination);
-      router.refresh();
+try {
+  destination = await resolveDestination();
+} catch {
+  setError(
+    "Signed in, but your role could not be loaded. Refresh to retry."
+  );
+
+  return;
+}
+
+router.replace(destination);
+router.refresh();
+
+
     } catch (err) {
       if (err.code === "invalid_credentials") {
         setError(
@@ -1895,85 +1940,7 @@ function LoginForm({ mode, setMode }) {
 /* ---------- Footer ---------- */
 
 function Footer({ authState }) {
-  return (
-    <footer className="footer">
-      <div className="footer-container">
-        <div className="footer-brand">
-          <Logo />
-
-          <p>
-            Discover, book and enjoy events that are worth
-            remembering.
-          </p>
-        </div>
-
-        <div className="footer-column">
-          <h4>Explore</h4>
-
-          <Link href="/events">
-            All events
-          </Link>
-
-          <Link href="/about">
-            About us
-          </Link>
-
-          <Link href="/contact">
-            Contact
-          </Link>
-        </div>
-
-        <div className="footer-column">
-          {authState === "guest" ? (
-            <>
-              <h4>Account</h4>
-
-              <Link
-                href="/login"
-                aria-current="page"
-              >
-                Log in
-              </Link>
-
-              <Link href="/register">
-                Register
-              </Link>
-            </>
-          ) : (
-            <>
-              <h4>Information</h4>
-
-              <Link href="/terms">
-                Terms & Conditions
-              </Link>
-
-              <Link href="/contact">
-                Get help
-              </Link>
-            </>
-          )}
-        </div>
-
-        <div className="footer-column">
-          <h4>Get in touch</h4>
-
-          <Link href="/contact">
-            <Icon name="message" size={18} />
-            Send a message
-          </Link>
-
-          <span>
-            <Icon name="pin" size={18} />
-            Pakistan
-          </span>
-        </div>
-      </div>
-
-      <div className="footer-bottom">
-        © 2026 Eventous. All rights reserved.
-      </div>
-    </footer>
-  );
+ 
 }
 
 /* ---------- Main login page ---------- */
@@ -2050,9 +2017,20 @@ export default function LoginPage() {
           return;
         }
 
-        if (session?.user) {
-          setMode("authenticated");
-        }
+       if (session?.user) {
+  try {
+    const destination = await resolveDestination();
+
+    if (mounted && !recoveryDetected) {
+      window.location.replace(destination);
+    }
+  } catch {
+    if (mounted && !recoveryDetected) {
+      setMode("authenticated");
+    }
+  }
+}
+
       } catch {
         if (!mounted) return;
 
@@ -2114,9 +2092,6 @@ export default function LoginPage() {
         </div>
       </main>
 
-      {/* Shared footer design */}
-
-      <Footer authState={authState} />
     </div>
   );
 }

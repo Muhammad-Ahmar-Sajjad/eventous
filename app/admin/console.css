@@ -1,0 +1,456 @@
+.evdesk {
+  --ink: #15223b;
+  --mut: #586982;
+  --line: #dde4ed;
+  --paper: #fff;
+  --bgx: #f3f6fa;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--bgx);
+  color: var(--ink);
+  font:
+    14px/1.55 var(--font-geist-sans, Arial),
+    sans-serif;
+}
+.evdesk[data-dark="true"] {
+  --ink: #f2f5ff;
+  --mut: #b0bfd4;
+  --line: #304058;
+  --paper: #172337;
+  --bgx: #0d1524;
+  color-scheme: dark;
+}
+.evdesk * {
+  box-sizing: border-box;
+}
+.evdesk :is(p, h1, h2, dl, dd) {
+  margin: 0;
+}
+.evdesk p {
+  color: var(--mut);
+}
+.evdesk svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.evdesk button,
+.evdesk a,
+.evdesk header,
+.evdesk header div,
+.deskTitle,
+.deskTools,
+.deskActions,
+.deskLine,
+.deskEvent,
+.deskSearch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.evdesk button,
+.evdesk a {
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  color: inherit;
+}
+.evdesk button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 9px 13px;
+  border-radius: 11px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.evdesk button:hover {
+  border-color: #e59e29;
+}
+.evdesk button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.evdesk button.gold {
+  background: #ffb62e;
+  color: #121e33;
+  border: 0;
+  padding: 12px 19px;
+}
+.evdesk .danger,
+.evdesk [role="alert"] {
+  color: #bc2b38;
+  background: #fff0f1;
+}
+.evdesk [role="alert"] {
+  padding: 12px;
+  border-radius: 10px;
+}
+.evdesk aside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #0b1120;
+  color: #c9d3e5;
+  padding: 26px 16px;
+}
+.evdesk .deskBrand {
+  color: white;
+  font-size: 23px;
+  letter-spacing: -1px;
+  font-weight: 800;
+  padding: 0 10px 24px;
+}
+.evdesk .deskBrand svg {
+  width: 32px;
+  height: 32px;
+  color: #ffb62e;
+  transform: rotate(-12deg);
+}
+.evdesk small {
+  font-size: 11px;
+  color: #9cabbe;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  margin-left: 12px;
+}
+.evdesk aside button,
+.deskFoot a {
+  background: transparent;
+  border: 0;
+  width: 100%;
+  justify-content: start;
+  padding: 12px 14px;
+  margin-bottom: 4px;
+}
+.evdesk aside button:hover,
+.deskFoot a:hover {
+  background: #ffffff13;
+}
+.evdesk aside [aria-current="page"] {
+  background: #ffb62e;
+  color: #10192b;
+}
+.evdesk aside b {
+  margin-left: auto;
+}
+.deskFoot {
+  margin-top: auto;
+  border-top: 1px solid #ffffff21;
+  padding-top: 16px;
+}
+.evdesk main {
+  padding: 0 clamp(16px, 3vw, 52px) 55px;
+  max-width: 1550px;
+  width: 100%;
+  margin: auto;
+  margin-top: 0;
+  min-width: 0;
+}
+.evdesk header,
+.deskTitle,
+.deskTools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.evdesk header {
+  min-height: 76px;
+  border-bottom: 1px solid var(--line);
+  color: var(--mut);
+}
+.evdesk .deskTitle {
+  margin: 28px 0 24px;
+}
+.evdesk h1 {
+  font-size: clamp(29px, 3vw, 40px);
+  line-height: 1.25;
+  letter-spacing: -0.045em;
+  font-weight: 800;
+}
+.evdesk h2 {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.deskCards,
+.deskLower {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.deskLower {
+  grid-template-columns: 1.4fr 1fr;
+}
+.evdesk .deskCards button,
+.evdesk .deskBox,
+.evdesk .deskGate {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: 0 6px 22px #162c4e08;
+  border-radius: 19px;
+  min-width: 0;
+}
+.evdesk .deskCards button {
+  display: grid;
+  justify-content: stretch;
+  text-align: left;
+  color: var(--mut);
+  padding: 20px;
+  gap: 6px;
+  white-space: normal;
+}
+.evdesk .deskCards button:hover {
+  border-color: #ffb62e;
+}
+.evdesk .deskCards svg {
+  padding: 9px;
+  width: 37px;
+  height: 37px;
+  border-radius: 11px;
+  background: #e1edff;
+  color: #2455ad;
+  margin-bottom: 6px;
+}
+.evdesk .deskCards button:nth-child(2) svg {
+  background: #e0f6ef;
+  color: #067550;
+}
+.evdesk .deskCards button:nth-child(4) svg {
+  background: #fff1ce;
+  color: #915600;
+}
+.evdesk .deskCards strong {
+  color: var(--ink);
+  font-size: clamp(21px, 2vw, 32px);
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.evdesk .deskCards button:nth-child(3) {
+  background: #101c32;
+  color: #eef3ff;
+}
+.evdesk .deskCards button:nth-child(3) strong {
+  color: #ffc45a;
+}
+.evdesk .deskCards button:nth-child(3) svg {
+  background: #ffbc3426;
+  color: #ffc45a;
+}
+.deskBox {
+  margin-top: 22px;
+  overflow: hidden;
+}
+.deskTools,
+.deskEmpty {
+  padding: 20px;
+}
+.deskTools h2 {
+  margin-right: auto;
+}
+.deskScroll {
+  overflow: auto;
+}
+.evdesk table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 13px;
+}
+.evdesk th,
+.evdesk td,
+.evdesk .deskLine {
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+}
+.evdesk th {
+  font-size: 12px;
+  color: var(--mut);
+  background: var(--bgx);
+}
+.evdesk td {
+  max-width: 320px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.evdesk tbody tr:hover {
+  background: var(--bgx);
+}
+.deskEvent {
+  font-weight: 650;
+  white-space: normal;
+  min-width: 195px;
+}
+.deskEvent span {
+  background: #25395a center/cover;
+  width: 52px;
+  height: 38px;
+  border-radius: 9px;
+  flex: none;
+}
+.deskActions button {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.deskTag {
+  background: #fff0cb;
+  color: #805100;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 12px;
+}
+.deskTag:is(
+  [data-value="approved"],
+  [data-value="sandbox_paid"],
+  [data-value="confirmed"],
+  [data-value="resolved"]
+) {
+  background: #dcf7eb;
+  color: #116446;
+}
+.deskTag:is([data-value="rejected"], [data-value="failed"]) {
+  background: #ffe7eb;
+  color: #96243c;
+}
+.evdesk .deskLine {
+  border-radius: 0;
+  border-width: 1px 0 0;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+}
+.deskLine b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.evdesk .deskLine p {
+  font-size: 12px;
+}
+.evdesk dialog {
+  background: var(--paper);
+  color: var(--ink);
+  border: none;
+  border-radius: 22px;
+  padding: 24px;
+  width: min(640px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+}
+.evdesk dialog::backdrop {
+  background: #060e20a8;
+  backdrop-filter: blur(5px);
+}
+.evdesk dialog .deskTools {
+  padding: 0 0 18px;
+}
+.evdesk dialog .deskActions {
+  justify-content: flex-end;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+.evdesk dialog dl > div {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  border-top: 1px solid var(--line);
+  padding: 9px 0;
+  gap: 12px;
+}
+.evdesk dt {
+  color: var(--mut);
+}
+.evdesk dd {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.deskForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.deskForm label:nth-last-child(-n + 3) {
+  grid-column: 1/-1;
+}
+.evdesk label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.evdesk :is(input, select, textarea) {
+  font: inherit;
+  font-weight: 400;
+  padding: 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bgx);
+  color: var(--ink);
+  max-width: 100%;
+  min-width: 0;
+}
+.evdesk dialog :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.evdesk .deskGate {
+  grid-column: 1/-1;
+  margin: auto;
+  padding: 32px;
+}
+.evdesk .deskGate > * {
+  margin: 10px 0;
+}
+@media (max-width: 1100px) {
+  .deskCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .deskLower {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 850px) {
+  .evdesk {
+    display: block;
+  }
+  .evdesk aside {
+    padding: 12px;
+    gap: 8px;
+  }
+  .evdesk .deskBrand {
+    padding-bottom: 0;
+  }
+  .evdesk aside small {
+    display: none;
+  }
+  .evdesk nav,
+  .evdesk .deskFoot {
+    display: flex;
+    overflow: auto;
+    padding: 0;
+  }
+  .evdesk aside button,
+  .deskFoot a {
+    width: auto;
+    flex: none;
+    padding: 9px;
+    font-size: 12px;
+  }
+  .evdesk header {
+    padding: 10px 0;
+  }
+  .evdesk .deskCards button {
+    padding: 14px;
+  }
+  .deskCards {
+    gap: 9px;
+  }
+  .deskTools {
+    padding: 14px;
+  }
+  .deskForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .evdesk dialog {
+    padding: 16px;
+  }
+}

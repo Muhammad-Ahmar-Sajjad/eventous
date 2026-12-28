@@ -11,7 +11,8 @@ export const metadata = {
 async function EventContent({ params }) {
   const { id } = await params;
 
-  if (!["1", "2", "3"].includes(id)) {
+  // Allow any valid positive numeric event ID.
+  if (!/^[1-9]\d*$/.test(id)) {
     notFound();
   }
 

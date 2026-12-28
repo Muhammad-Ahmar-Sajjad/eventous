@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
 
 const font = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -629,89 +628,33 @@ html[data-theme="dark"] .ed-book-button:hover {
 
 /* ---------- Event information ---------- */
 
-const defaultEvents = [
-  {
-    id: 1,
-    title: "Future Tech Summit 2027",
-    category: "Technology",
-    date: "2027-02-15",
-    time: "10:00:00",
-    endTime: "17:00:00",
-    location: "Lahore, Pakistan",
-    venue: "Expo Centre Lahore",
-    price: 2500,
-    image: "photo-1519389950473-47ba0277781c",
+const bannerImage = "photo-1511578314322-379afb476865";
+function photo(id, width) {
+  const fallback = "https://images.unsplash.com/" + bannerImage;
+  let url;
+  try {
+    url = new URL(
+      id?.startsWith("photo-") ? "https://images.unsplash.com/" + id : id,
+    );
+    if (url.protocol !== "https:") throw new Error();
+  } catch {
+    url = new URL(fallback);
+  }
+  if (url.hostname === "images.unsplash.com") {
+    url.searchParams.set("w", width);
+    url.searchParams.set("auto", "format");
+    url.searchParams.set("fit", "crop");
+    url.searchParams.set("q", "85");
+  }
+  return 'url("' + url.href + '")';
+}
 
-    description:
-      "Explore the future of technology, artificial intelligence and digital innovation at Future Tech Summit 2027. Meet industry professionals, developers and technology enthusiasts, discover emerging technologies and learn how digital transformation is shaping businesses across Pakistan.",
+/* ---------- Pakistan date and time ---------- */
 
-    highlights: [
-      "Technology and AI presentations",
-      "Industry expert speakers",
-      "Professional networking opportunities",
-      "Emerging technology exhibitions",
-    ],
-  },
-
-  {
-    id: 2,
-    title: "The Grand Music Festival",
-    category: "Music",
-    date: "2027-02-28",
-    time: "18:00:00",
-    endTime: "23:00:00",
-    location: "Islamabad, Pakistan",
-    venue: "Jinnah Convention Centre",
-    price: 1500,
-    image: "photo-1459749411175-04bf5292ceea",
-
-    description:
-      "Enjoy an evening of live music and entertainment at The Grand Music Festival. Experience performances from talented artists, immersive stage lighting and a lively atmosphere alongside music lovers from across Pakistan.",
-
-    highlights: [
-      "Live musical performances",
-      "Professional sound and lighting",
-      "Food and refreshment stalls",
-      "Festival entertainment",
-    ],
-  },
-
-  {
-    id: 3,
-    title: "Business Leaders Conference",
-    category: "Business",
-    date: "2027-03-15",
-    time: "09:00:00",
-    endTime: "16:00:00",
-    location: "Karachi, Pakistan",
-    venue: "Karachi Expo Centre",
-    price: 3000,
-    image: "photo-1556761175-b413da4baf72",
-
-    description:
-      "Join business leaders, entrepreneurs and industry professionals for a day of practical discussions about business growth, leadership and innovation. Exchange ideas, explore emerging opportunities and build professional connections.",
-
-    highlights: [
-      "Business leadership sessions",
-      "Entrepreneurship discussions",
-      "Professional networking",
-      "Business growth strategies",
-    ],
-  },
-];
-
-/* ---------- Helper functions ---------- */
-
-const photo = (id, width) =>
-  `url(https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85)`;
-
-const rupees = (amount) =>
-  `Rs. ${Number(amount).toLocaleString("en-PK")}`;
+const rupees = (amount) => `Rs. ${Number(amount).toLocaleString("en-PK")}`;
 
 function getEventStart(event) {
-  return Date.parse(
-    `${event.date}T${event.time}+05:00`
-  );
+  return Date.parse(`${event.date}T${event.time}+05:00`);
 }
 
 function formatDate(event) {
@@ -737,29 +680,21 @@ function formatTime(time) {
 /* ---------- Icons ---------- */
 
 const iconPaths = {
-  calendar:
-    "M4 6h16v15H4zM4 11h16M8 3v5M16 3v5",
+  calendar: "M4 6h16v15H4zM4 11h16M8 3v5M16 3v5",
 
-  clock:
-    "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v5l3 2",
+  clock: "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v5l3 2",
 
-  pin:
-    "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  pin: "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
 
-  check:
-    "M5 12.5l4.5 4.5L19 7.5",
+  check: "M5 12.5l4.5 4.5L19 7.5",
 
-  arrow:
-    "M5 12h14M13 6l6 6-6 6",
+  arrow: "M5 12h14M13 6l6 6-6 6",
 
-  back:
-    "M19 12H5M11 6l-6 6 6 6",
+  back: "M19 12H5M11 6l-6 6 6 6",
 
-  mail:
-    "M3 6h18v12H3zM3 7l9 6 9-6",
+  mail: "M3 6h18v12H3zM3 7l9 6 9-6",
 
-  external:
-    "M14 3h7v7M21 3l-9 9M18 13v7H4V6h7",
+  external: "M14 3h7v7M21 3l-9 9M18 13v7H4V6h7",
 };
 
 function Icon({ name, size = 18 }) {
@@ -782,46 +717,6 @@ function Icon({ name, size = 18 }) {
 }
 
 /* ---------- Footer logo ---------- */
-
-function Logo() {
-  return (
-    <Link
-      href="/"
-      className="logo"
-      aria-label="Eventous home"
-    >
-      <svg
-        width="48"
-        height="48"
-        viewBox="4 4 32 32"
-        aria-hidden="true"
-      >
-        <rect
-          x="4"
-          y="4"
-          width="32"
-          height="32"
-          rx="9"
-          fill="#172033"
-        />
-
-        <path
-          d="M8 12h24v5a3 3 0 0 0 0 6v5H8v-5a3 3 0 0 0 0-6z"
-          fill="#ffffff"
-        />
-
-        <path
-          d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6L20 25.5l-1.6-3.9-3.9-1.6 3.9-1.6z"
-          fill="#f5a524"
-        />
-      </svg>
-
-      <span>Eventous</span>
-    </Link>
-  );
-}
-
-/* ---------- Booking panel ---------- */
 
 function BookingPanel({ event }) {
   const [now, setNow] = useState(null);
@@ -852,16 +747,10 @@ function BookingPanel({ event }) {
     return () => clearInterval(timer);
   }, [startTime]);
 
-  const hasStarted =
-    now !== null && now >= startTime;
+  const hasStarted = now !== null && now >= startTime;
 
   const remaining =
-    now === null
-      ? 0
-      : Math.max(
-          0,
-          Math.ceil((startTime - now) / 1000)
-        );
+    now === null ? 0 : Math.max(0, Math.ceil((startTime - now) / 1000));
 
   const units = [
     ["Days", Math.floor(remaining / 86400)],
@@ -879,9 +768,7 @@ function BookingPanel({ event }) {
     {
       icon: "clock",
       label: "Event time (PKT)",
-      value: `${formatTime(event.time)} – ${formatTime(
-        event.endTime
-      )}`,
+      value: formatTime(event.time),
     },
     {
       icon: "pin",
@@ -892,18 +779,12 @@ function BookingPanel({ event }) {
 
   return (
     <aside className="ed-panel ed-booking">
-
-      <span className="ed-eyebrow">
-        Ticket details
-      </span>
+      <span className="ed-eyebrow">Ticket details</span>
 
       <h2>Event Information</h2>
 
       {information.map((item) => (
-        <div
-          className="ed-info-row"
-          key={item.label}
-        >
+        <div className="ed-info-row" key={item.label}>
           <div className="ed-info-icon">
             <Icon name={item.icon} size={21} />
           </div>
@@ -919,10 +800,7 @@ function BookingPanel({ event }) {
 
       {!hasStarted && (
         <div className="ed-timer-section">
-
-          <span className="ed-timer-heading">
-            Event starts in
-          </span>
+          <span className="ed-timer-heading">Event starts in</span>
 
           <div
             className="ed-countdown"
@@ -932,16 +810,13 @@ function BookingPanel({ event }) {
             {units.map(([label, value]) => (
               <div key={label}>
                 <strong>
-                  {now === null
-                    ? "--"
-                    : String(value).padStart(2, "0")}
+                  {now === null ? "--" : String(value).padStart(2, "0")}
                 </strong>
 
                 <span>{label}</span>
               </div>
             ))}
           </div>
-
         </div>
       )}
 
@@ -950,9 +825,7 @@ function BookingPanel({ event }) {
       <div className="ed-price">
         <small>Ticket price</small>
 
-        <strong>
-          {rupees(event.price)}
-        </strong>
+        <strong>{rupees(event.price)}</strong>
 
         <span>Per person</span>
       </div>
@@ -960,123 +833,38 @@ function BookingPanel({ event }) {
       {/* Booking navigation */}
 
       {now === null ? (
-        <button
-          type="button"
-          className="ed-book-button"
-          disabled
-        >
+        <button type="button" className="ed-book-button" disabled>
           Checking availability...
         </button>
       ) : hasStarted ? (
-        <div className="ed-status">
-          Booking has closed for this event.
-        </div>
+        <div className="ed-status">Booking has closed for this event.</div>
       ) : (
         <>
-          <Link
-            href={`/booking/${event.id}`}
-            className="ed-book-button"
-          >
+          <Link href={`/booking/${event.id}`} className="ed-book-button">
             Book Tickets
             <Icon name="arrow" size={20} />
           </Link>
 
           <p className="ed-payment-note">
-            Safepay sandbox checkout. No real payment
-            will be collected.
+            Safepay sandbox checkout. No real payment will be collected.
           </p>
         </>
       )}
-
     </aside>
   );
 }
 
 /* ---------- Event details ---------- */
 
-function EventContent({ initialEvent }) {
-  const [event, setEvent] = useState(initialEvent);
-
-  /* ---------- Fetch current Supabase data ---------- */
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadEvent() {
-      try {
-        const { data, error } = await supabase
-          .from("events")
-          .select(
-            "id, title, event_date, event_time, location, venue, price"
-          )
-          .eq("id", initialEvent.id)
-          .maybeSingle();
-
-        if (error) {
-          throw error;
-        }
-
-        if (!active || !data) {
-          return;
-        }
-
-        const updatedEvent = {
-          ...initialEvent,
-
-          title:
-            data.title || initialEvent.title,
-
-          date:
-            data.event_date || initialEvent.date,
-
-          time:
-            data.event_time || initialEvent.time,
-
-          location:
-            data.location || initialEvent.location,
-
-          venue:
-            data.venue || initialEvent.venue,
-
-          price:
-            data.price !== null &&
-            Number.isFinite(Number(data.price))
-              ? Number(data.price)
-              : initialEvent.price,
-        };
-
-        if (
-          Number.isFinite(getEventStart(updatedEvent))
-        ) {
-          setEvent(updatedEvent);
-        }
-      } catch (error) {
-        console.warn(
-          "Unable to load event information. Using fallback data.",
-          error.message
-        );
-      }
-    }
-
-    loadEvent();
-
-    window.addEventListener("focus", loadEvent);
-
-    return () => {
-      active = false;
-      window.removeEventListener("focus", loadEvent);
-    };
-  }, [initialEvent]);
-
+function EventContent({ event }) {
   const mapUrl =
     "https://www.google.com/maps/search/?api=1&query=" +
     encodeURIComponent(
-      `${event.venue}, ${event.location}`
+      [event.venue, event.location].filter(Boolean).join(", "),
     );
 
   return (
     <div className="ed-container">
-
       {/* Back navigation */}
 
       <Link href="/events" className="ed-back">
@@ -1087,7 +875,6 @@ function EventContent({ initialEvent }) {
       {/* Event banner */}
 
       <header className="ed-banner">
-
         <div
           className="ed-banner-image"
           role="img"
@@ -1098,21 +885,15 @@ function EventContent({ initialEvent }) {
         />
 
         <div className="ed-banner-content">
-
-          <span className="ed-category">
-            {event.category}
-          </span>
+          <span className="ed-category">{event.category}</span>
 
           <h1>{event.title}</h1>
 
           <div className="ed-banner-meta">
-
             <span>
               <Icon name="calendar" size={19} />
 
-              <time dateTime={event.date}>
-                {formatDate(event)}
-              </time>
+              <time dateTime={event.date}>{formatDate(event)}</time>
             </span>
 
             <span>
@@ -1124,86 +905,43 @@ function EventContent({ initialEvent }) {
               <Icon name="pin" size={19} />
               {event.location}
             </span>
-
           </div>
-
         </div>
       </header>
 
       {/* Event content */}
 
       <div className="ed-grid">
-
         <div className="ed-content">
-
           {/* About */}
 
           <section className="ed-panel">
-
-            <span className="ed-eyebrow">
-              Overview
-            </span>
+            <span className="ed-eyebrow">Overview</span>
 
             <h2>About This Event</h2>
 
-            <p>{event.description}</p>
-
-          </section>
-
-          {/* Highlights */}
-
-          <section className="ed-panel">
-
-            <span className="ed-eyebrow">
-              What to expect
-            </span>
-
-            <h2>Event Highlights</h2>
-
-            <ul className="ed-highlights">
-
-              {event.highlights.map((highlight) => (
-                <li key={highlight}>
-
-                  <span className="ed-check">
-                    <Icon name="check" size={16} />
-                  </span>
-
-                  <span>{highlight}</span>
-
-                </li>
-              ))}
-
-            </ul>
-
+            <p style={{ whiteSpace: "pre-line" }}>
+              {event.description || "More details coming soon."}
+            </p>
           </section>
 
           {/* Venue */}
 
           <section className="ed-panel">
-
-            <span className="ed-eyebrow">
-              Location
-            </span>
+            <span className="ed-eyebrow">Location</span>
 
             <h2>Event Venue</h2>
 
             <div className="ed-venue">
-
               <div className="ed-venue-icon">
                 <Icon name="pin" size={25} />
               </div>
 
               <div>
-
-                <strong>
-                  {event.venue}
-                </strong>
+                <strong>{event.venue || "Venue to be announced"}</strong>
 
                 <p>{event.location}</p>
-
               </div>
-
             </div>
 
             <a
@@ -1215,17 +953,13 @@ function EventContent({ initialEvent }) {
               View on Google Maps
               <Icon name="external" size={17} />
             </a>
-
           </section>
-
         </div>
 
         {/* Booking summary */}
 
         <BookingPanel event={event} />
-
       </div>
-
     </div>
   );
 }
@@ -1234,129 +968,113 @@ function EventContent({ initialEvent }) {
 
 export default function EventDetailsClient({ id }) {
   const params = useParams();
-
-  const eventId = id ?? params?.id;
-
-  const event = defaultEvents.find(
-    (item) => String(item.id) === String(eventId)
-  );
-
+  const eventId = String(id ?? params?.id ?? "");
+  return <Details key={eventId} eventId={eventId} />;
+}
+function Details({ eventId }) {
+  const [event, setEvent] = useState(null);
+  const [status, setStatus] = useState("loading");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let active = true,
+      pending = false;
+    let controller;
+    async function refresh() {
+      if (document.hidden || pending) return;
+      pending = true;
+      controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      try {
+        if (!/^[1-9]\d*$/.test(eventId)) {
+          if (active) setStatus("missing");
+          return;
+        }
+        const res = await fetch("/api/public-events/" + eventId, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!active) return;
+        if (res.status === 404) {
+          setEvent(null);
+          setStatus("missing");
+          return;
+        }
+        if (!res.ok) throw new Error();
+        const item = await res.json();
+        if (
+          String(item?.id) !== eventId ||
+          !Number.isFinite(getEventStart(item))
+        )
+          throw new Error();
+        if (active) {
+          setEvent(item);
+          setStatus("ready");
+        }
+      } catch {
+        if (active) {
+          setEvent(null);
+          setStatus("error");
+        }
+      } finally {
+        clearTimeout(timeout);
+        pending = false;
+      }
+    }
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      controller?.abort();
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [eventId, retry]);
   return (
-    <div className={`${font.className} ed-root`}>
-
+    <div className={font.className + " ed-root"}>
       <style>{pageStyles}</style>
-
-      {/* Shared navbar */}
-
       <Navbar />
-
       <main className="ed-main">
-
         {event ? (
-          <EventContent
-            key={event.id}
-            initialEvent={event}
-          />
+          <EventContent event={event} />
         ) : (
           <div className="ed-container">
-
-            <section className="ed-panel ed-not-found">
-
-              <h1>Event not found</h1>
-
-              <p>
-                This event is unavailable or the link
-                is incorrect.
-              </p>
-
-              <Link
-                href="/events"
-                className="ed-book-button"
-              >
-                Explore Events
-                <Icon name="arrow" />
-              </Link>
-
+            <section className="ed-panel ed-not-found" role="status">
+              <h1>
+                {status === "loading"
+                  ? "Loading event…"
+                  : status === "missing"
+                    ? "Event unavailable"
+                    : "Unable to load event"}
+              </h1>
+              {status === "error" && (
+                <button
+                  type="button"
+                  className="ed-book-button"
+                  onClick={() => {
+                    setStatus("loading");
+                    setRetry((n) => n + 1);
+                  }}
+                >
+                  Retry
+                </button>
+              )}
+              {status === "missing" && (
+                <p>
+                  This event has started, was removed, or the link is incorrect.
+                </p>
+              )}
+              {status !== "loading" && (
+                <Link href="/events" className="ed-book-button">
+                  Explore events <Icon name="arrow" />
+                </Link>
+              )}
             </section>
-
           </div>
         )}
-
       </main>
-
-      {/* Footer */}
-
-      <footer className="footer">
-
-        <div className="footer-container">
-
-          <div className="footer-brand">
-
-            <Logo />
-
-            <p>
-              Discover, book and enjoy events that are
-              worth remembering.
-            </p>
-
-          </div>
-
-          <div className="footer-column">
-
-            <h4>Explore</h4>
-
-            <Link href="/events">
-              All events
-            </Link>
-
-            <Link href="/about">
-              About us
-            </Link>
-
-            <Link href="/contact">
-              Contact
-            </Link>
-
-          </div>
-
-          <div className="footer-column">
-
-            <h4>Information</h4>
-
-            <Link href="/terms">
-              Terms and conditions
-            </Link>
-
-            <Link href="/contact">
-              Booking support
-            </Link>
-
-          </div>
-
-          <div className="footer-column">
-
-            <h4>Get in touch</h4>
-
-            <a href="mailto:hello@eventous.com">
-              <Icon name="mail" size={18} />
-              hello@eventous.com
-            </a>
-
-            <span>
-              <Icon name="pin" size={18} />
-              Pakistan
-            </span>
-
-          </div>
-
-        </div>
-
-        <div className="footer-bottom">
-          © 2026 Eventous. All rights reserved.
-        </div>
-
-      </footer>
-
     </div>
   );
 }

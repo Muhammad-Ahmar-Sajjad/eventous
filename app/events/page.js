@@ -240,39 +240,7 @@ html[data-theme="dark"] .ev-directory .primary-button:hover {
 
 /* ---------- Events ---------- */
 
-const events = [
-  {
-    id: 1,
-    title: "Future Tech Summit 2027",
-    category: "Technology",
-    date: "2027-02-15",
-    location: "Lahore, Pakistan",
-    price: "Rs. 2,500",
-    image: "photo-1519389950473-47ba0277781c",
-  },
-  {
-    id: 2,
-    title: "The Grand Music Festival",
-    category: "Music",
-    date: "2027-02-28",
-    location: "Islamabad, Pakistan",
-    price: "Rs. 1,500",
-    image: "photo-1459749411175-04bf5292ceea",
-  },
-  {
-    id: 3,
-    title: "Business Leaders Conference",
-    category: "Business",
-    date: "2027-03-15",
-    location: "Karachi, Pakistan",
-    price: "Rs. 3,000",
-    image: "photo-1556761175-b413da4baf72",
-  },
-];
-
-/* ---------- Categories ---------- */
-
-const categories = [
+const categoryStyles = [
   { name: "All Events", icon: "grid" },
   { name: "Technology", icon: "chip" },
   { name: "Music", icon: "music" },
@@ -283,15 +251,52 @@ const categories = [
 
 /* ---------- Helpers ---------- */
 
-const photo = (id, width) =>
-  `url(https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=80)`;
+const bannerImage = "photo-1511578314322-379afb476865";
+function photo(id, width) {
+  const fallback = "https://images.unsplash.com/" + bannerImage;
+  let url;
+  try {
+    url = new URL(
+      id?.startsWith("photo-") ? "https://images.unsplash.com/" + id : id,
+    );
+    if (url.protocol !== "https:") throw new Error();
+  } catch {
+    url = new URL(fallback);
+  }
+  if (url.hostname === "images.unsplash.com") {
+    url.searchParams.set("w", width);
+    url.searchParams.set("auto", "format");
+    url.searchParams.set("fit", "crop");
+    url.searchParams.set("q", "85");
+  }
+  return 'url("' + url.href + '")';
+}
 
-const formatDate = (date) =>
-  new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+/* ---------- Pakistan date and time ---------- */
+
+function getEventStart(event) {
+  return Date.parse(`${event.date}T${event.time}+05:00`);
+}
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Karachi",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+function EventDate({ event }) {
+  const timestamp = getEventStart(event);
+
+  return (
+    <time dateTime={new Date(timestamp).toISOString()}>
+      {dateFormatter.format(timestamp)} PKT
+    </time>
+  );
+}
 
 /* ---------- Icons ---------- */
 
@@ -300,13 +305,16 @@ const iconPaths = {
 
   chip: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
 
-  music: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  music:
+    "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
 
   briefcase: "M3 8h18v12H3zM9 8V5h6v3M3 13h18",
 
-  trophy: "M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v4M8 20h8",
+  trophy:
+    "M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v4M8 20h8",
 
-  palette: "M12 3a9 9 0 1 0 0 18c2 0 2-1.5 1.5-2.5S13 16 15 16h2a4 4 0 0 0 4-4c0-5-4-9-9-9zM7.5 11h.01M10 7.5h.01M15 7.5h.01",
+  palette:
+    "M12 3a9 9 0 1 0 0 18c2 0 2-1.5 1.5-2.5S13 16 15 16h2a4 4 0 0 0 4-4c0-5-4-9-9-9zM7.5 11h.01M10 7.5h.01M15 7.5h.01",
 
   search: "M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM20 20l-4-4",
 
@@ -314,7 +322,8 @@ const iconPaths = {
 
   pin: "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
 
-  heart: "M12 20S4 15 4 9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15 12 20 12 20z",
+  heart:
+    "M12 20S4 15 4 9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15 12 20 12 20z",
 
   arrow: "M5 12h14M13 6l6 6-6 6",
 
@@ -342,43 +351,7 @@ function Icon({ name, size = 18 }) {
 
 /* ---------- Footer logo ---------- */
 
-function Logo() {
-  return (
-    <Link href="/" className="logo" aria-label="Eventous home">
-      <svg
-        width="48"
-        height="48"
-        viewBox="4 4 32 32"
-        aria-hidden="true"
-      >
-        <rect
-          x="4"
-          y="4"
-          width="32"
-          height="32"
-          rx="9"
-          fill="#172033"
-        />
-
-        <path
-          d="M8 12h24v5a3 3 0 0 0 0 6v5H8v-5a3 3 0 0 0 0-6z"
-          fill="#ffffff"
-        />
-
-        <path
-          d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6L20 25.5l-1.6-3.9-3.9-1.6 3.9-1.6z"
-          fill="#f5a524"
-        />
-      </svg>
-
-      <span>Eventous</span>
-    </Link>
-  );
-}
-
-/* ---------- Event card ---------- */
-
-function EventCard({ event, past, isSaved, onSave }) {
+function EventCard({ event, isSaved, onSave }) {
   return (
     <article className="event-card">
       <div className="event-media">
@@ -391,24 +364,15 @@ function EventCard({ event, past, isSaved, onSave }) {
           }}
         />
 
-        <span className="event-category">
-          {event.category}
-          {past && " · Past event"}
-        </span>
+        <span className="event-category">{event.category}</span>
 
         <button
           type="button"
-          className={`favorite-button ${
-            isSaved ? "is-saved" : ""
-          }`}
+          className={`favorite-button ${isSaved ? "is-saved" : ""}`}
           onClick={onSave}
           aria-label={`Save ${event.title}`}
           aria-pressed={isSaved}
-          title={
-            isSaved
-              ? "Remove from favorites"
-              : "Save to favorites"
-          }
+          title={isSaved ? "Remove from favorites" : "Save to favorites"}
         >
           <Icon name="heart" size={22} />
         </button>
@@ -420,9 +384,7 @@ function EventCard({ event, past, isSaved, onSave }) {
         <p>
           <Icon name="calendar" size={18} />
 
-          <time dateTime={event.date}>
-            {formatDate(event.date)}
-          </time>
+          <EventDate event={event} />
         </p>
 
         <p>
@@ -453,52 +415,146 @@ function EventCard({ event, past, isSaved, onSave }) {
 /* ---------- Events page ---------- */
 
 export default function EventsPage() {
-  const [activeCategory, setActiveCategory] =
-    useState("All Events");
+  const [activeCategory, setActiveCategory] = useState("All Events");
 
   const [search, setSearch] = useState("");
 
   const [saved, setSaved] = useState([]);
 
-  const [today, setToday] = useState("");
-
-  /* ---------- Pakistan date ---------- */
+  const [events, setEvents] = useState([]);
+  const [cutoff, setCutoff] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    const formatter = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Karachi",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
+    let active = true;
+    let pending = false;
+    const controller = new AbortController();
+    async function refresh() {
+      if (pending || document.hidden) return;
+      pending = true;
+      try {
+        const response = await fetch("/api/public-events", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Event lookup failed");
+        const rows = await response.json();
+        if (!Array.isArray(rows)) throw new Error("Invalid response");
+        if (!active) return;
+        const next = rows.map((row) => ({
+          ...row,
+          price:
+            row.price == null
+              ? "Price unavailable"
+              : "Rs. " + Number(row.price).toLocaleString("en-PK"),
+        }));
+        setCutoff(Date.now());
+        setEvents(next);
+        setActiveCategory((current) =>
+          next.some((e) => e.category === current) ? current : "All Events",
+        );
+        setFailed(false);
+      } catch {
+        if (active) setFailed(true);
+      } finally {
+        pending = false;
+        if (active) setLoading(false);
+      }
+    }
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      controller.abort();
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [retry]);
+
+  /* ---------- Automatically update upcoming events ---------- */
+
+  useEffect(() => {
+    let timer;
 
     const refresh = () => {
-      const parts = Object.fromEntries(
-        formatter
-          .formatToParts(new Date())
-          .map((part) => [part.type, part.value])
-      );
+      clearTimeout(timer);
 
-      setToday(
-        [parts.year, parts.month, parts.day].join("-")
-      );
+      const now = Date.now();
+
+      setCutoff(now);
+
+      const nextEvent = events.find((event) => getEventStart(event) > now);
+
+      if (nextEvent) {
+        const remaining = getEventStart(nextEvent) - now;
+
+        timer = setTimeout(refresh, Math.min(remaining, 60000));
+      }
     };
 
     refresh();
 
-    const timer = setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
 
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(timer);
+
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [events]);
+
+  /* ---------- Load saved favorites ---------- */
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("eventous-favorites");
+
+      if (stored) {
+        const favorites = JSON.parse(stored);
+
+        if (Array.isArray(favorites)) {
+          setSaved(favorites);
+        }
+      }
+    } catch {
+      console.warn("Unable to load favorites.");
+    }
   }, []);
+
+  /* ---------- Upcoming events ---------- */
+
+  const upcomingEvents = events.filter(
+    (event) => getEventStart(event) > cutoff,
+  );
 
   /* ---------- Search and filtering ---------- */
 
+  const categories = [
+    categoryStyles[0],
+    ...Array.from(new Set(upcomingEvents.map((e) => e.category)))
+      .filter((name) => name !== "All Events")
+      .map(
+        (name) =>
+          categoryStyles.find((c) => c.name === name) || {
+            name,
+            icon: "grid",
+            note: "Browse " + name.toLowerCase() + " events",
+          },
+      ),
+  ];
+  const selected = categories.some((c) => c.name === activeCategory)
+    ? activeCategory
+    : "All Events";
   const query = search.trim().toLowerCase();
 
-  const filteredEvents = events.filter((event) => {
+  const filteredEvents = upcomingEvents.filter((event) => {
     const matchesCategory =
-      activeCategory === "All Events" ||
-      event.category === activeCategory;
+      selected === "All Events" || event.category === selected;
 
     const matchesSearch =
       event.title.toLowerCase().includes(query) ||
@@ -508,14 +564,23 @@ export default function EventsPage() {
     return matchesCategory && matchesSearch;
   });
 
-  /* ---------- Favorites ---------- */
+  /* ---------- Save favorites ---------- */
 
   const toggleSaved = (id) => {
-    setSaved((list) =>
-      list.includes(id)
-        ? list.filter((item) => item !== id)
-        : [...list, id]
-    );
+    const updatedFavorites = saved.includes(id)
+      ? saved.filter((item) => item !== id)
+      : [...saved, id];
+
+    setSaved(updatedFavorites);
+
+    try {
+      localStorage.setItem(
+        "eventous-favorites",
+        JSON.stringify(updatedFavorites),
+      );
+    } catch {
+      console.warn("Unable to store favorites.");
+    }
   };
 
   /* ---------- Reset filters ---------- */
@@ -537,19 +602,16 @@ export default function EventsPage() {
 
       <main className="browse-area">
         <section className="section-container ev-directory">
-
           {/* Heading */}
 
           <header className="explore-heading">
-            <span className="eyebrow">
-              Discover experiences
-            </span>
+            <span className="eyebrow">Discover experiences</span>
 
             <h1>Explore Events</h1>
 
             <p>
-              Discover upcoming events across Pakistan by
-              interest, city or event name.
+              Discover upcoming events across Pakistan by interest, city or
+              event name.
             </p>
           </header>
 
@@ -581,16 +643,10 @@ export default function EventsPage() {
                 type="button"
                 key={category.name}
                 className={`filter-pill ${
-                  activeCategory === category.name
-                    ? "is-active"
-                    : ""
+                  selected === category.name ? "is-active" : ""
                 }`}
-                aria-pressed={
-                  activeCategory === category.name
-                }
-                onClick={() =>
-                  setActiveCategory(category.name)
-                }
+                aria-pressed={selected === category.name}
+                onClick={() => setActiveCategory(category.name)}
               >
                 <Icon name={category.icon} size={18} />
 
@@ -605,11 +661,14 @@ export default function EventsPage() {
             <h2>Event listings</h2>
 
             <p aria-live="polite">
-              {filteredEvents.length}{" "}
-              {filteredEvents.length === 1
-                ? "event"
-                : "events"}{" "}
-              found
+              {loading
+                ? "Loading events…"
+                : failed && !events.length
+                  ? "Listings unavailable"
+                  : filteredEvents.length +
+                    (filteredEvents.length === 1
+                      ? " event found"
+                      : " events found")}
             </p>
           </div>
 
@@ -620,7 +679,7 @@ export default function EventsPage() {
               <EventCard
                 key={event.id}
                 event={event}
-                past={event.date < today}
+
                 isSaved={saved.includes(event.id)}
                 onSave={() => toggleSaved(event.id)}
               />
@@ -628,89 +687,49 @@ export default function EventsPage() {
 
             {/* Empty state */}
 
-            {filteredEvents.length === 0 && (
-              <div className="empty-events">
-                <h3>No events found</h3>
-
+            {failed && (
+              <div className="empty-events" role="alert">
                 <p>
-                  Try a different search or category.
+                  {events.length
+                    ? "Unable to refresh. Showing the last available listings."
+                    : "Unable to load events."}
                 </p>
-
                 <button
-                  type="button"
                   className="primary-button"
-                  onClick={clearFilters}
+                  type="button"
+                  onClick={() => setRetry((n) => n + 1)}
                 >
-                  Show all events
+                  Retry
                 </button>
               </div>
             )}
+            {!loading && !failed && !upcomingEvents.length && (
+              <div className="empty-events">
+                <h3>No upcoming events</h3>
+                <p>Check back soon for new listings.</p>
+              </div>
+            )}
+            {!loading &&
+              !failed &&
+              upcomingEvents.length > 0 &&
+              filteredEvents.length === 0 && (
+                <div className="empty-events">
+                  <h3>No events found</h3>
+
+                  <p>Try a different search or category.</p>
+
+                  <button
+                    type="button"
+                    className="primary-button"
+                    onClick={clearFilters}
+                  >
+                    Show all events
+                  </button>
+                </div>
+              )}
           </div>
         </section>
       </main>
-
-      {/* Footer */}
-
-      <footer className="footer">
-        <div className="footer-container">
-
-          <div className="footer-brand">
-            <Logo />
-
-            <p>
-              Discover, book and enjoy events that are
-              worth remembering.
-            </p>
-          </div>
-
-          <div className="footer-column">
-            <h4>Explore</h4>
-
-            <Link href="/events">
-              All events
-            </Link>
-
-            <Link href="/about">
-              About us
-            </Link>
-
-            <Link href="/contact">
-              Contact
-            </Link>
-          </div>
-
-          <div className="footer-column">
-            <h4>Information</h4>
-
-            <Link href="/terms">
-              Terms and conditions
-            </Link>
-
-            <Link href="/contact">
-              Booking support
-            </Link>
-          </div>
-
-          <div className="footer-column">
-            <h4>Get in touch</h4>
-
-            <a href="mailto:hello@eventous.com">
-              <Icon name="mail" size={18} />
-              hello@eventous.com
-            </a>
-
-            <span>
-              <Icon name="pin" size={18} />
-              Pakistan
-            </span>
-          </div>
-
-        </div>
-
-        <div className="footer-bottom">
-          © 2026 Eventous. All rights reserved.
-        </div>
-      </footer>
     </div>
   );
 }

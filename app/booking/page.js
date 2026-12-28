@@ -5,7 +5,6 @@ import Navbar from "@/components/Navbar";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
 
 const font = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -14,49 +13,52 @@ const font = Plus_Jakarta_Sans({
 
 /* ---------- Event data ---------- */
 
-const events = [
-  {
-    id: 1,
-    title: "Future Tech Summit 2027",
-    date: "February 15, 2027",
-    location: "Lahore, Pakistan",
-    price: 2500,
-    category: "Technology",
-    image: "photo-1519389950473-47ba0277781c",
-    description:
-      "Explore emerging technologies, digital innovation and the future of software development.",
-  },
-  {
-    id: 2,
-    title: "The Grand Music Festival",
-    date: "February 28, 2027",
-    location: "Islamabad, Pakistan",
-    price: 1500,
-    category: "Music",
-    image: "photo-1459749411175-04bf5292ceea",
-    description:
-      "Enjoy an evening of live music and performances with fellow music lovers.",
-  },
-  {
-    id: 3,
-    title: "Business Leaders Conference",
-    date: "March 15, 2027",
-    location: "Karachi, Pakistan",
-    price: 3000,
-    category: "Business",
-    image: "photo-1556761175-b413da4baf72",
-    description:
-      "Meet business professionals, exchange ideas and explore new opportunities.",
-  },
-];
+const bannerImage = "photo-1511578314322-379afb476865";
+function photo(id, width) {
+  const fallback = "https://images.unsplash.com/" + bannerImage;
+  let url;
+  try {
+    url = new URL(
+      id?.startsWith("photo-") ? "https://images.unsplash.com/" + id : id,
+    );
+    if (url.protocol !== "https:") throw new Error();
+  } catch {
+    url = new URL(fallback);
+  }
+  if (url.hostname === "images.unsplash.com") {
+    url.searchParams.set("w", width);
+    url.searchParams.set("auto", "format");
+    url.searchParams.set("fit", "crop");
+    url.searchParams.set("q", "85");
+  }
+  return 'url("' + url.href + '")';
+}
 
-/* ---------- Helpers ---------- */
+/* ---------- Pakistan date and time ---------- */
 
-const rupees = (amount) =>
-  `Rs. ${amount.toLocaleString("en-PK")}`;
+function getEventStart(event) {
+  return Date.parse(`${event.date}T${event.time}+05:00`);
+}
 
-const photo = (id) =>
-  `url(https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=85)`;
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Karachi",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+function EventDate({ event }) {
+  const timestamp = getEventStart(event);
+
+  return (
+    <time dateTime={new Date(timestamp).toISOString()}>
+      {dateFormatter.format(timestamp)} PKT
+    </time>
+  );
+}
 
 /* ---------- Page styles ---------- */
 
@@ -351,7 +353,7 @@ const pageStyles = `
   color: var(--bk-icon);
 }
 
-.bk-description {
+.bk-description {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;
   margin: 12px 0 22px;
   color: var(--bk-muted);
   font-size: 14px;
@@ -880,20 +882,16 @@ const iconPaths = {
   calendar:
     "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 3v4M8 3v4M3 11h18",
 
-  pin:
-    "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  pin: "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
 
   ticket:
     "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2M15 11v2M15 17v2",
 
-  arrow:
-    "M5 12h14M13 6l6 6-6 6",
+  arrow: "M5 12h14M13 6l6 6-6 6",
 
-  help:
-    "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM9.1 9a3 3 0 1 1 5.8 1c-.9 1.5-2.9 1.5-2.9 3M12 17h.01",
+  help: "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM9.1 9a3 3 0 1 1 5.8 1c-.9 1.5-2.9 1.5-2.9 3M12 17h.01",
 
-  message:
-    "M21 15a2 2 0 0 1-2 2H8l-5 5V5a2 2 0 0 1 2-2zM7 8h10M7 12h6",
+  message: "M21 15a2 2 0 0 1-2 2H8l-5 5V5a2 2 0 0 1 2-2zM7 8h10M7 12h6",
 };
 
 function Icon({ name, size = 20 }) {
@@ -917,46 +915,6 @@ function Icon({ name, size = 20 }) {
 
 /* ---------- Footer logo ---------- */
 
-function Logo() {
-  return (
-    <Link
-      href="/"
-      className="logo"
-      aria-label="Eventous home"
-    >
-      <svg
-        width="48"
-        height="48"
-        viewBox="4 4 32 32"
-        aria-hidden="true"
-      >
-        <rect
-          x="4"
-          y="4"
-          width="32"
-          height="32"
-          rx="9"
-          fill="#172033"
-        />
-
-        <path
-          d="M8 12h24v5a3 3 0 0 0 0 6v5H8v-5a3 3 0 0 0 0-6z"
-          fill="#ffffff"
-        />
-
-        <path
-          d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6-1.6 3.9-1.6-3.9-3.9-1.6 3.9-1.6z"
-          fill="#f5a524"
-        />
-      </svg>
-
-      <span>Eventous</span>
-    </Link>
-  );
-}
-
-/* ---------- Event card ---------- */
-
 function EventCard({ event }) {
   return (
     <article className="bk-card">
@@ -966,7 +924,7 @@ function EventCard({ event }) {
           role="img"
           aria-label={event.title}
           style={{
-            backgroundImage: photo(event.image),
+            backgroundImage: photo(event.image, 900),
           }}
         />
 
@@ -978,22 +936,19 @@ function EventCard({ event }) {
 
       <div className="bk-card-body">
         <h3>
-          <Link
-            href={`/events/${event.id}`}
-            className="bk-event-title"
-          >
+          <Link href={`/events/${event.id}`} className="bk-event-title">
             {event.title}
           </Link>
         </h3>
 
-        <p className="bk-description">
-          {event.description}
-        </p>
+        {event.description && (
+          <p className="bk-description">{event.description}</p>
+        )}
 
         <div className="bk-meta">
           <div className="bk-meta-item">
             <Icon name="calendar" size={18} />
-            <span>{event.date}</span>
+            <EventDate event={event} />
           </div>
 
           <div className="bk-meta-item">
@@ -1006,9 +961,7 @@ function EventCard({ event }) {
           <div className="bk-price">
             <small>Price per ticket</small>
 
-            <strong>
-              {rupees(event.price)}
-            </strong>
+            <strong>{event.price}</strong>
           </div>
 
           <Link
@@ -1027,23 +980,20 @@ function EventCard({ event }) {
 
 /* ---------- Event selection ---------- */
 
-function EventSelection() {
+function EventSelection({ events }) {
   return (
     <>
       <header className="bk-hero">
         <div className="bk-hero-content">
-          <span className="bk-eyebrow">
-            Event bookings
-          </span>
+          <span className="bk-eyebrow">Event bookings</span>
 
           <h1>
-            Book Your{" "}
-            <span>Next Event.</span>
+            Book Your <span>Next Event.</span>
           </h1>
 
           <p>
-            Choose an event, select your tickets and
-            complete your reservation in a few simple steps.
+            Choose an event, select your tickets and complete your reservation
+            in a few simple steps.
           </p>
         </div>
       </header>
@@ -1054,59 +1004,45 @@ function EventSelection() {
       >
         <div className="bk-section-heading">
           <div>
-            <h2 id="booking-events-title">
-              Choose Your Event
-            </h2>
+            <h2 id="booking-events-title">Choose Your Event</h2>
 
-            <p>
-              Select an event to continue your booking.
-            </p>
+            <p>Select an event to continue your booking.</p>
           </div>
 
-          <Link
-            href="/events"
-            className="bk-view-all"
-          >
+          <Link href="/events" className="bk-view-all">
             Explore all events
             <Icon name="arrow" size={18} />
           </Link>
         </div>
 
+        {!events.length && (
+          <p className="bk-message" role="status">
+            No upcoming events are available for booking.
+          </p>
+        )}
         <div className="bk-grid">
           {events.map((event) => (
-            <EventCard
-              key={event.id}
-              event={event}
-            />
+            <EventCard key={event.id} event={event} />
           ))}
         </div>
       </section>
 
-      <section
-        className="bk-help"
-        aria-labelledby="booking-help-title"
-      >
+      <section className="bk-help" aria-labelledby="booking-help-title">
         <div className="bk-help-content">
           <div className="bk-help-icon">
             <Icon name="help" size={25} />
           </div>
 
           <div>
-            <h2 id="booking-help-title">
-              Need help with your booking?
-            </h2>
+            <h2 id="booking-help-title">Need help with your booking?</h2>
 
             <p>
-              Contact our team for assistance with
-              tickets and reservations.
+              Contact our team for assistance with tickets and reservations.
             </p>
           </div>
         </div>
 
-        <Link
-          href="/contact"
-          className="bk-contact-button"
-        >
+        <Link href="/contact" className="bk-contact-button">
           Contact us
           <Icon name="arrow" size={18} />
         </Link>
@@ -1120,10 +1056,7 @@ function EventSelection() {
 function BookingLoading() {
   return (
     <div className="bk-message" role="status">
-      <span
-        className="bk-spinner"
-        aria-hidden="true"
-      />
+      <span className="bk-spinner" aria-hidden="true" />
 
       <p>Loading booking details...</p>
     </div>
@@ -1140,14 +1073,10 @@ function EventNotFound() {
       <h1>Event not found</h1>
 
       <p>
-        The requested event is unavailable or the
-        booking link is incorrect.
+        The requested event is unavailable or the booking link is incorrect.
       </p>
 
-      <Link
-        href="/booking"
-        className="bk-book-button"
-      >
+      <Link href="/booking" className="bk-book-button">
         Choose another event
         <Icon name="arrow" size={18} />
       </Link>
@@ -1163,120 +1092,119 @@ function BookingContent() {
 
   const eventId = searchParams.get("id");
 
-  const selectedEvent = events.find(
-    (event) => String(event.id) === eventId
-  );
+  const [events, setEvents] = useState([]);
+  const [cutoff, setCutoff] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    if (selectedEvent) {
-      router.replace(`/booking/${selectedEvent.id}`);
+    let active = true;
+    let pending = false;
+    let controller;
+    async function refresh() {
+      if (pending || document.hidden) return;
+      pending = true;
+      controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      try {
+        const response = await fetch("/api/public-events", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Event lookup failed");
+        const rows = await response.json();
+        if (!Array.isArray(rows)) throw new Error("Invalid response");
+        if (!active) return;
+        const next = rows.map((row) => ({
+          ...row,
+          price:
+            row.price == null
+              ? "Price unavailable"
+              : "Rs. " + Number(row.price).toLocaleString("en-PK"),
+        }));
+        setCutoff(Date.now());
+        setEvents(next);
+        setFailed(false);
+      } catch {
+        if (active) setFailed(true);
+      } finally {
+        clearTimeout(timeout);
+        pending = false;
+        if (active) setLoading(false);
+      }
     }
-  }, [selectedEvent, router]);
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      controller?.abort();
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [retry]);
 
-  if (eventId !== null && !selectedEvent) {
-    return <EventNotFound />;
-  }
-
-  if (selectedEvent) {
-    return <BookingLoading />;
-  }
-
-  return <EventSelection />;
-}
-
-/* ---------- Footer ---------- */
-
-function Footer() {
-  const [authState, setAuthState] = useState("loading");
+  /* ---------- Automatically update upcoming events ---------- */
 
   useEffect(() => {
-    let mounted = true;
+    let timer;
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
+    const refresh = () => {
+      clearTimeout(timer);
 
-      setAuthState(
-        session?.user ? "authenticated" : "guest"
-      );
-    });
+      const now = Date.now();
+
+      setCutoff(now);
+
+      const nextEvent = events.find((event) => getEventStart(event) > now);
+
+      if (nextEvent) {
+        const remaining = getEventStart(nextEvent) - now;
+
+        timer = setTimeout(refresh, Math.min(remaining, 60000));
+      }
+    };
+
+    refresh();
+
+    document.addEventListener("visibilitychange", refresh);
 
     return () => {
-      mounted = false;
-      subscription.unsubscribe();
+      clearTimeout(timer);
+
+      document.removeEventListener("visibilitychange", refresh);
     };
-  }, []);
+  }, [events]);
 
-  return (
-    <footer className="footer">
-      <div className="footer-container">
-        <div className="footer-brand">
-          <Logo />
-
-          <p>
-            Discover, book and enjoy events that are worth
-            remembering.
-          </p>
-        </div>
-
-        <div className="footer-column">
-          <h4>Explore</h4>
-
-          <Link href="/events">All events</Link>
-
-          <Link href="/about">About us</Link>
-
-          <Link href="/contact">Contact</Link>
-        </div>
-
-        <div className="footer-column">
-          {authState === "guest" ? (
-            <>
-              <h4>Account</h4>
-
-              <Link href="/login">Log in</Link>
-
-              <Link href="/register">Register</Link>
-            </>
-          ) : (
-            <>
-              <h4>Information</h4>
-
-              <Link href="/terms">
-                Terms & Conditions
-              </Link>
-
-              <Link href="/contact">
-                Get help
-              </Link>
-            </>
-          )}
-        </div>
-
-        <div className="footer-column">
-          <h4>Get in touch</h4>
-
-          <Link href="/contact">
-            <Icon name="message" size={18} />
-            Send a message
-          </Link>
-
-          <span>
-            <Icon name="pin" size={18} />
-            Pakistan
-          </span>
-        </div>
-      </div>
-
-      <div className="footer-bottom">
-        © 2026 Eventous. All rights reserved.
-      </div>
-    </footer>
-  );
+  const upcoming = events.filter((item) => getEventStart(item) > cutoff);
+  const selectedId = upcoming.find((item) => String(item.id) === eventId)?.id;
+  useEffect(() => {
+    if (!failed && selectedId != null) router.replace("/booking/" + selectedId);
+  }, [selectedId, router, failed]);
+  if (loading) return <BookingLoading />;
+  if (failed)
+    return (
+      <section className="bk-message" role="alert">
+        <h1>Unable to load events</h1>
+        <button
+          type="button"
+          className="bk-book-button"
+          onClick={() => {
+            setLoading(true);
+            setRetry((n) => n + 1);
+          }}
+        >
+          Retry
+        </button>
+      </section>
+    );
+  if (eventId !== null)
+    return selectedId == null ? <EventNotFound /> : <BookingLoading />;
+  return <EventSelection events={upcoming} />;
 }
-
-/* ---------- Main page ---------- */
 
 export default function BookingPage() {
   return (
@@ -1290,8 +1218,6 @@ export default function BookingPage() {
           <BookingContent />
         </Suspense>
       </main>
-
-      <Footer />
     </div>
   );
 }

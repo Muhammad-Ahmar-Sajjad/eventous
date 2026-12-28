@@ -4,12 +4,7 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { useSearchParams } from "next/navigation";
-import {
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 const font = Plus_Jakarta_Sans({
@@ -19,42 +14,75 @@ const font = Plus_Jakarta_Sans({
 
 /* ---------- Helpers ---------- */
 
-const rupees = (amount) =>
-  `Rs. ${Number(amount).toLocaleString("en-PK")}`;
+const rupees = (amount) => `Rs. ${Number(amount).toLocaleString("en-PK")}`;
 
-const formatDate = (date) =>
-  new Date(`${date}T00:00:00`).toLocaleDateString(
-    "en-US",
-    {
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    }
-  );
-
+const startsAt = (e) => Date.parse(e.date + "T" + e.time + "+05:00");
+const formatDate = (e) =>
+  new Intl.DateTimeFormat("en-PK", {
+    timeZone: "Asia/Karachi",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(startsAt(e)) + " PKT";
+const snapshot = (e) =>
+  JSON.stringify([
+    e.id,
+    e.title,
+    e.date,
+    e.time,
+    e.venue,
+    e.location,
+    Number(e.price),
+  ]);
+async function readJson(response) {
+  if (!response.headers.get("content-type")?.includes("application/json"))
+    throw new Error(
+      "Unexpected server response. Please check your booking before trying again.",
+    );
+  return response.json();
+}
+async function loadEvent(id) {
+  const response = await fetch("/api/public-events/" + encodeURIComponent(id), {
+    cache: "no-store",
+    signal: AbortSignal.timeout(12000),
+  });
+  if (response.status === 404)
+    throw new Error("This event has started or is no longer available.");
+  if (!response.ok)
+    throw new Error("Unable to refresh this event. Please try again.");
+  const item = await readJson(response);
+  if (
+    !item ||
+    String(item.id) !== String(id) ||
+    !(startsAt(item) > Date.now()) ||
+    item.price == null ||
+    !Number.isFinite(Number(item.price)) ||
+    Number(item.price) < 0
+  )
+    throw new Error("Event details are unavailable.");
+  return item;
+}
 /* ---------- Icons ---------- */
 
 const paths = {
   calendar:
     "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 3v4M8 3v4M3 11h18",
 
-  pin:
-    "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  pin: "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
 
-  user:
-    "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
+  user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
 
-  mail:
-    "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
+  mail: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
 
   phone:
     "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 3a2 2 0 0 1-.6 1.9L7.7 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.9-.6l3 .5a2 2 0 0 1 2.1 2.4z",
 
-  card:
-    "M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM2 10h20M6 15h4",
+  card: "M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM2 10h20M6 15h4",
 
-  lock:
-    "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4M12 15v3",
+  lock: "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4M12 15v3",
 
   ticket:
     "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2M15 11v2M15 17v2",
@@ -809,110 +837,6 @@ const pageStyles = `
 
 `;
 
-/* ---------- Footer ---------- */
-
-function Footer() {
-  const [authState, setAuthState] = useState("loading");
-
-  useEffect(() => {
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setAuthState(session?.user ? "authenticated" : "guest");
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  return (
-    <footer className="footer">
-      <div className="footer-container">
-        <div className="footer-brand">
-          <Link
-            href="/"
-            className="logo"
-            aria-label="Eventous home"
-          >
-            <svg
-              width="48"
-              height="48"
-              viewBox="4 4 32 32"
-              aria-hidden="true"
-            >
-              <rect
-                x="4"
-                y="4"
-                width="32"
-                height="32"
-                rx="9"
-                fill="#172033"
-              />
-
-              <path
-                d="M8 12h24v5a3 3 0 0 0 0 6v5H8v-5a3 3 0 0 0 0-6z"
-                fill="#ffffff"
-              />
-
-              <path
-                d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6-1.6 3.9-1.6-3.9-3.9-1.6 3.9-1.6z"
-                fill="#f5a524"
-              />
-            </svg>
-
-            <span>Eventous</span>
-          </Link>
-
-          <p>
-            Discover, book and enjoy events that are worth
-            remembering.
-          </p>
-        </div>
-
-        <div className="footer-column">
-          <h4>Explore</h4>
-          <Link href="/events">All events</Link>
-          <Link href="/about">About us</Link>
-          <Link href="/contact">Contact</Link>
-        </div>
-
-        <div className="footer-column">
-          {authState === "guest" ? (
-            <>
-              <h4>Account</h4>
-              <Link href="/login">Log in</Link>
-              <Link href="/register">Register</Link>
-            </>
-          ) : (
-            <>
-              <h4>Information</h4>
-              <Link href="/terms">Terms & Conditions</Link>
-              <Link href="/contact">Get help</Link>
-            </>
-          )}
-        </div>
-
-        <div className="footer-column">
-          <h4>Get in touch</h4>
-
-          <Link href="/contact">
-            <Icon name="message" size={18} />
-            Send a message
-          </Link>
-
-          <span>
-            <Icon name="pin" size={18} />
-            Pakistan
-          </span>
-        </div>
-      </div>
-
-      <div className="footer-bottom">
-        © 2026 Eventous. All rights reserved.
-      </div>
-    </footer>
-  );
-}
-
 /* ---------- Loading ---------- */
 
 function Loading() {
@@ -926,7 +850,203 @@ function Loading() {
 
 /* ---------- Booking confirmation ---------- */
 
+// Embed a high-resolution ticket as a single PDF page. All offsets count bytes.
+async function ticketPDF(canvas) {
+  const jpeg = await new Promise((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", 0.96),
+  );
+  if (!jpeg || jpeg.type !== "image/jpeg") throw Error("Image export failed");
+  const parts = [],
+    offsets = [0],
+    encoder = new TextEncoder();
+  let length = 0;
+  function write(value) {
+    const bytes = typeof value === "string" ? encoder.encode(value) : value;
+    parts.push(bytes);
+    length += bytes.size ?? bytes.length;
+  }
+  function object(id, body) {
+    offsets[id] = length;
+    write(id + " 0 obj\n" + body);
+  }
+  write("%PDF-1.4\n%äöüß\n");
+  object(1, "<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  object(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+  object(
+    3,
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 432 612] /Resources << /XObject << /Ticket 4 0 R >> >> /Contents 5 0 R >>\nendobj\n",
+  );
+  object(
+    4,
+    `<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.size} >>\nstream\n`,
+  );
+  write(jpeg);
+  write("\nendstream\nendobj\n");
+  const draw = "q 432 0 0 612 0 0 cm /Ticket Do Q\n";
+  object(5, `<< /Length ${draw.length} >>\nstream\n${draw}endstream\nendobj\n`);
+  const start = length;
+  write("xref\n0 6\n0000000000 65535 f \n");
+  for (const pos of offsets.slice(1))
+    write(String(pos).padStart(10, "0") + " 00000 n \n");
+  write(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`);
+  return new Blob(parts, { type: "application/pdf" });
+}
+
+async function downloadTicket(r) {
+  await document.fonts.ready;
+  const canvas = document.createElement("canvas");
+  canvas.width = 1728;
+  canvas.height = 2448;
+  const c = canvas.getContext("2d");
+  c.scale(4, 4);
+  const navy = "#101d35",
+    gold = "#ffb32e",
+    muted = "#50617a",
+    white = "#ffffff";
+  const family = getComputedStyle(
+    document.querySelector(".eb-root"),
+  ).fontFamily;
+  function box(x, y, w, h, color) {
+    c.fillStyle = color;
+    c.fillRect(x, y, w, h);
+  }
+  function text(value, x, y, size, color = navy, width = 368, weight = 700) {
+    c.fillStyle = color;
+    c.font = weight + " " + size + "px " + family;
+    c.fillText(String(value), x, y, width);
+  }
+  function wrap(value, y, size, height, color = navy) {
+    let lines = [];
+    const chars = Array.from(String(value).trim().replace(/\s+/g, " "));
+    do {
+      c.font = "700 " + size + "px " + family;
+      lines = [];
+      let line = "";
+      for (const ch of chars) {
+        if (c.measureText(line + ch).width > 366) {
+          const split = line.lastIndexOf(" ");
+          if (split > line.length / 2) {
+            lines.push(line.slice(0, split));
+            line = line.slice(split + 1);
+          } else {
+            lines.push(line);
+            line = "";
+          }
+        }
+        line += ch;
+      }
+      lines.push(line);
+      if (lines.length * size * 1.25 <= height || size <= 7) break;
+      size--;
+    } while (true);
+    const step = Math.min(size * 1.25, height / lines.length);
+    lines.forEach((line, i) =>
+      text(line, 32, y + step * (i + 0.8), Math.min(size, step * 0.83), color),
+    );
+  }
+  box(0, 0, 432, 612, "#edf2f9");
+  box(0, 0, 432, 186, navy);
+  box(32, 29, 28, 18, white);
+  for (const x of [32, 60]) {
+    c.fillStyle = navy;
+    c.beginPath();
+    c.arc(x, 38, 3.5, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.fillStyle = gold;
+  c.fill(new Path2D("M46 31L48 36L53 38L48 40L46 45L44 40L39 38L44 36Z"));
+  text("Eventous", 69, 45, 19, white);
+  text("SANDBOX  /  E-TICKET", 270, 42, 10, gold, 130);
+  wrap(r.eventTitle, 68, 29, 103, white);
+  box(0, 186, 432, 4, gold);
+  box(16, 206, 400, 330, white);
+  const label = (s, x, y) => text(s, x, y, 10, muted);
+  label("DATE & TIME  /  PKT", 32, 231);
+  text(
+    formatDate({ date: r.date, time: r.time }).replace(/ PKT$/, ""),
+    32,
+    254,
+    16,
+  );
+  label("VENUE", 32, 281);
+  wrap(
+    [r.venue, r.location].filter(Boolean).join(", ") || "To be announced",
+    288,
+    15,
+    58,
+  );
+  label("BOOKED BY", 32, 366);
+  wrap(r.customerName || "Eventous guest", 372, 15, 42);
+  for (let x = 20; x < 410; x += 9) box(x, 426, 5, 1, "#bdc9db");
+  label("BOOKING ID", 32, 469);
+  label("TICKETS", 170, 469);
+  label("TOTAL PAID", 255, 469);
+  text("#" + r.bookingId, 32, 494, 17, navy, 126);
+  text(r.quantity, 170, 494, 17);
+  text(rupees(r.total), 255, 494, 17, navy, 145);
+  box(0, 552, 432, 60, navy);
+  text("Safepay Sandbox", 32, 576, 12, gold);
+  text(
+    "Test payment only. This demo ticket is not valid for entry.",
+    32,
+    596,
+    11,
+    white,
+    368,
+    500,
+  );
+  const url = URL.createObjectURL(await ticketPDF(canvas));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "Eventous-Ticket-" + r.bookingId + ".pdf";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function Poster({ item }) {
+  if (!item?.image?.startsWith("https://")) return null;
+  return (
+    <div
+      role="img"
+      aria-label="Event poster"
+      style={{
+        height: 200,
+        borderRadius: 15,
+        margin: "12px 0 18px",
+        background:
+          'center/contain no-repeat #101828 url("' +
+          encodeURI(item.image) +
+          '")',
+      }}
+    />
+  );
+}
 function PaymentSuccess({ event, receipt }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const eligible =
+    receipt.paymentStatus === "sandbox_paid" &&
+    receipt.bookingId &&
+    receipt.eventTitle &&
+    Number.isFinite(startsAt(receipt)) &&
+    !["cancelled", "canceled", "refunded", "rejected"].includes(
+      String(receipt.bookingStatus).toLowerCase(),
+    );
+  async function saveTicket() {
+    if (!eligible || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await downloadTicket(receipt);
+    } catch {
+      setError("Unable to download the PDF. Please retry.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="eb-panel eb-result">
       <div className="eb-success-icon">
@@ -934,10 +1054,10 @@ function PaymentSuccess({ event, receipt }) {
       </div>
 
       <h1>Test Payment Successful!</h1>
+      <Poster item={receipt} />
 
       <p>
-        Your sandbox payment has been verified and your
-        booking has been saved.
+        Your sandbox payment has been verified and your booking has been saved.
       </p>
 
       <dl className="eb-lines">
@@ -961,10 +1081,6 @@ function PaymentSuccess({ event, receipt }) {
           <dd>Safepay Sandbox</dd>
         </div>
 
-        <div>
-          <dt>Booking status</dt>
-          <dd>Pending</dd>
-        </div>
 
         <div className="eb-total">
           <dt>Total</dt>
@@ -972,6 +1088,33 @@ function PaymentSuccess({ event, receipt }) {
         </div>
       </dl>
 
+      {eligible ? (
+        <button
+          type="button"
+          className="eb-button"
+          style={{ background: "#ffb32e", color: "#101d35", marginBottom: 12 }}
+          onClick={saveTicket}
+          disabled={busy}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+          </svg>
+          {busy ? "Preparing PDF…" : "Download ticket (PDF)"}
+        </button>
+      ) : (
+        <p>Ticket download unavailable for this booking.</p>
+      )}
+      {error && <p role="alert">{error}</p>}
       <Link href="/events" className="eb-button">
         Explore more events
         <Icon name="arrow" size={18} />
@@ -982,7 +1125,11 @@ function PaymentSuccess({ event, receipt }) {
 
 /* ---------- Booking form ---------- */
 
-function BookingForm({ event, paymentStatus }) {
+function BookingForm({ event: initialEvent, paymentStatus }) {
+  const [event, setEvent] = useState(initialEvent);
+  const [approved, setApproved] = useState(snapshot(initialEvent));
+  const [warning, setWarning] = useState("");
+  const changed = approved !== snapshot(event);
   const [quantity, setQuantity] = useState(1);
 
   const [customer, setCustomer] = useState({
@@ -997,15 +1144,42 @@ function BookingForm({ event, paymentStatus }) {
   const [error, setError] = useState(
     paymentStatus === "cancelled"
       ? "Payment was cancelled. You can try again."
-      : ""
+      : "",
   );
 
   const submittingRef = useRef(false);
 
-  const total = Number(event.price) * quantity;
+  const total = (Math.round(Number(event.price) * 100) * quantity) / 100;
+  useEffect(() => {
+    let active = true,
+      pending = false;
+    async function refresh() {
+      if (document.hidden || pending || submittingRef.current) return;
+      pending = true;
+      try {
+        const next = await loadEvent(initialEvent.id);
+        if (active && !submittingRef.current) {
+          setEvent(next);
+          setWarning("");
+        }
+      } catch (err) {
+        if (active && !submittingRef.current) setWarning(err.message);
+      } finally {
+        pending = false;
+      }
+    }
+    const timer = setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [initialEvent.id]);
 
-  const loginUrl =
-    `/login?next=${encodeURIComponent(`/booking/${event.id}`)}`;
+  const loginUrl = `/login?next=${encodeURIComponent(`/booking/${event.id}`)}`;
 
   useEffect(() => {
     let mounted = true;
@@ -1016,10 +1190,7 @@ function BookingForm({ event, paymentStatus }) {
       if (mounted && user) {
         setCustomer((current) => ({
           ...current,
-          name:
-            current.name ||
-            user.user_metadata?.full_name ||
-            "",
+          name: current.name || user.user_metadata?.full_name || "",
           email: current.email || user.email || "",
         }));
       }
@@ -1045,7 +1216,7 @@ function BookingForm({ event, paymentStatus }) {
   const handlePayment = async (e) => {
     e.preventDefault();
 
-    if (submittingRef.current) return;
+    if (submittingRef.current || changed || warning) return;
 
     setError("");
     setNeedsLogin(false);
@@ -1076,11 +1247,16 @@ function BookingForm({ event, paymentStatus }) {
       if (sessionError || !session) {
         setNeedsLogin(true);
 
-        throw new Error(
-          "Please log in to continue with payment."
-        );
+        throw new Error("Please log in to continue with payment.");
       }
 
+      const next = await loadEvent(event.id);
+      if (snapshot(next) !== snapshot(event)) {
+        setEvent(next);
+        throw new Error(
+          "The event changed before checkout. Review the updated booking summary.",
+        );
+      }
       const response = await fetch("/api/checkout", {
         method: "POST",
 
@@ -1091,6 +1267,7 @@ function BookingForm({ event, paymentStatus }) {
 
         body: JSON.stringify({
           eventId: event.id,
+          expectedEvent: snapshot(event),
           quantity,
           name,
           email,
@@ -1098,29 +1275,26 @@ function BookingForm({ event, paymentStatus }) {
         }),
       });
 
-      const data = await response.json();
+      const data = await readJson(response);
 
       if (!response.ok) {
+        if (response.status === 409 || response.status === 404) {
+          setEvent(await loadEvent(event.id));
+        }
         if (response.status === 401) {
           setNeedsLogin(true);
         }
 
-        throw new Error(
-          data.error || "Unable to start payment."
-        );
+        throw new Error(data.error || "Unable to start payment.");
       }
 
       if (!data.checkoutUrl) {
-        throw new Error(
-          "Payment link was not generated."
-        );
+        throw new Error("Payment link was not generated.");
       }
 
       window.location.assign(data.checkoutUrl);
     } catch (err) {
-      setError(
-        err.message || "Please try again."
-      );
+      setError(err.message || "Please try again.");
 
       submittingRef.current = false;
       setSubmitting(false);
@@ -1133,16 +1307,13 @@ function BookingForm({ event, paymentStatus }) {
         <h1>Book your tickets</h1>
 
         <p>
-          Enter your contact details and choose how many
-          tickets you would like to reserve.
+          Enter your contact details and choose how many tickets you would like
+          to reserve.
         </p>
       </header>
 
       <div className="eb-grid">
-        <form
-          className="eb-panel"
-          onSubmit={handlePayment}
-        >
+        <form className="eb-panel" onSubmit={handlePayment}>
           <div className="eb-panel-title">
             <span className="eb-icon-box">
               <Icon name="user" size={24} />
@@ -1155,9 +1326,7 @@ function BookingForm({ event, paymentStatus }) {
           </div>
 
           <label className="eb-field">
-            <span className="eb-field-label">
-              Full name
-            </span>
+            <span className="eb-field-label">Full name</span>
 
             <span className="eb-input">
               <Icon name="user" />
@@ -1178,9 +1347,7 @@ function BookingForm({ event, paymentStatus }) {
           </label>
 
           <label className="eb-field">
-            <span className="eb-field-label">
-              Email address
-            </span>
+            <span className="eb-field-label">Email address</span>
 
             <span className="eb-input">
               <Icon name="mail" />
@@ -1200,9 +1367,7 @@ function BookingForm({ event, paymentStatus }) {
           </label>
 
           <label className="eb-field">
-            <span className="eb-field-label">
-              Phone number
-            </span>
+            <span className="eb-field-label">Phone number</span>
 
             <span className="eb-input">
               <Icon name="phone" />
@@ -1229,33 +1394,25 @@ function BookingForm({ event, paymentStatus }) {
                 <button
                   type="button"
                   disabled={quantity <= 1 || submitting}
-                  onClick={() =>
-                    setQuantity((q) => Math.max(1, q - 1))
-                  }
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   aria-label="Remove one ticket"
                 >
                   <Icon name="minus" />
                 </button>
 
-                <strong aria-live="polite">
-                  {quantity}
-                </strong>
+                <strong aria-live="polite">{quantity}</strong>
 
                 <button
                   type="button"
                   disabled={quantity >= 10 || submitting}
-                  onClick={() =>
-                    setQuantity((q) => Math.min(10, q + 1))
-                  }
+                  onClick={() => setQuantity((q) => Math.min(10, q + 1))}
                   aria-label="Add one ticket"
                 >
                   <Icon name="plus" />
                 </button>
               </div>
 
-              <span className="eb-limit">
-                Maximum 10 tickets
-              </span>
+              <span className="eb-limit">Maximum 10 tickets</span>
             </div>
           </div>
 
@@ -1275,7 +1432,27 @@ function BookingForm({ event, paymentStatus }) {
               </span>
             </div>
           </section>
-
+          {warning && (
+            <div className="eb-error" role="alert">
+              {warning} <Link href="/booking">Choose another event</Link>
+            </div>
+          )}
+          {changed && !warning && (
+            <div className="eb-error" role="alert">
+              The event details have changed. Check the date, venue and total of{" "}
+              {rupees(total)} before continuing.
+              <button
+                type="button"
+                className="eb-button"
+                onClick={() => {
+                  setApproved(snapshot(event));
+                  setError("");
+                }}
+              >
+                Accept updated details
+              </button>
+            </div>
+          )}
           {error && (
             <div className="eb-error" role="alert">
               {error}
@@ -1283,9 +1460,7 @@ function BookingForm({ event, paymentStatus }) {
               {needsLogin && (
                 <>
                   {" "}
-                  <Link href={loginUrl}>
-                    Log in
-                  </Link>
+                  <Link href={loginUrl}>Log in</Link>
                 </>
               )}
             </div>
@@ -1294,7 +1469,7 @@ function BookingForm({ event, paymentStatus }) {
           <button
             type="submit"
             className="eb-button"
-            disabled={submitting}
+            disabled={submitting || changed || Boolean(warning)}
           >
             {submitting ? (
               "Opening Safepay..."
@@ -1321,18 +1496,17 @@ function BookingForm({ event, paymentStatus }) {
             <h2>Booking summary</h2>
           </div>
 
-          <h3 className="eb-event-title">
-            {event.title}
-          </h3>
+          <Poster item={event} />
+          <h3 className="eb-event-title">{event.title}</h3>
 
           <p className="eb-meta">
             <Icon name="calendar" size={19} />
-            {formatDate(event.event_date)}
+            {formatDate(event)}
           </p>
 
           <p className="eb-meta">
             <Icon name="pin" size={19} />
-            {event.location}
+            {[event.venue, event.location].filter(Boolean).join(", ")}
           </p>
 
           <dl className="eb-lines">
@@ -1354,17 +1528,15 @@ function BookingForm({ event, paymentStatus }) {
             <div className="eb-total">
               <dt>Total</dt>
 
-              <dd aria-live="polite">
-                {rupees(total)}
-              </dd>
+              <dd aria-live="polite">{rupees(total)}</dd>
             </div>
           </dl>
 
           <div className="eb-demo">
             <strong>Sandbox payment</strong>
             <br />
-            This checkout is for demonstration purposes.
-            No real money will be charged.
+            This checkout is for demonstration purposes. No real money will be
+            charged.
           </div>
         </aside>
       </div>
@@ -1398,64 +1570,63 @@ function BookingContent({ id }) {
           throw new Error("Invalid event.");
         }
 
-        const { data, error: eventError } = await supabase
-          .from("events")
-          .select("id, title, event_date, location, price")
-          .eq("id", id)
-          .maybeSingle();
-
-        if (eventError || !data) {
-          throw new Error(
-            "This event could not be loaded."
-          );
+        if (paymentStatus === "review") return;
+        if (!orderId) {
+          if (paymentStatus === "success")
+            throw new Error(
+              "Missing receipt reference. Contact support before paying again.",
+            );
+          const item = await loadEvent(id);
+          if (mounted) setEvent(item);
+          return;
         }
-
-        if (!mounted) return;
-
-        setEvent(data);
-
         if (orderId) {
           const {
             data: { session },
           } = await supabase.auth.getSession();
 
           if (!session) {
-            throw new Error(
-              "Please log in to view your booking receipt."
-            );
+            throw new Error("Please log in to view your booking receipt.");
           }
 
           const response = await fetch(
             `/api/checkout?order=${encodeURIComponent(orderId)}`,
             {
               headers: {
-                Authorization:
-                  `Bearer ${session.access_token}`,
+                Authorization: `Bearer ${session.access_token}`,
               },
               cache: "no-store",
-            }
+            },
           );
 
-          const result = await response.json();
+          const result = await readJson(response);
 
-          if (
-            !response.ok ||
-            String(result.eventId) !== String(id)
-          ) {
-            throw new Error(
-              "Your payment receipt could not be verified."
-            );
+          if (!response.ok || String(result.eventId) !== String(id)) {
+            throw new Error("Your payment receipt could not be verified.");
           }
 
+          let titleResult;
+          try {
+            titleResult = await supabase
+              .from("events")
+              .select("title")
+              .eq("id", id)
+              .maybeSingle();
+          } catch {
+            titleResult = null;
+          }
           if (mounted) {
+            setEvent({
+              id,
+              title:
+                result.eventTitle || titleResult?.data?.title || "Event #" + id,
+            });
             setReceipt(result);
           }
         }
       } catch (err) {
         if (mounted) {
-          setError(
-            err.message || "Something went wrong."
-          );
+          setError(err.message || "Something went wrong.");
         }
       } finally {
         if (mounted) {
@@ -1469,7 +1640,7 @@ function BookingContent({ id }) {
     return () => {
       mounted = false;
     };
-  }, [id, orderId]);
+  }, [id, orderId, paymentStatus]);
 
   if (loading) {
     return <Loading />;
@@ -1481,9 +1652,8 @@ function BookingContent({ id }) {
         <h1>Payment needs review</h1>
 
         <p>
-          Your payment return was received, but the
-          booking could not be saved. Please contact
-          support before attempting another payment.
+          Your payment return was received, but the booking could not be saved.
+          Please contact support before attempting another payment.
         </p>
 
         <Link href="/contact" className="eb-button">
@@ -1508,20 +1678,11 @@ function BookingContent({ id }) {
   }
 
   if (receipt) {
-    return (
-      <PaymentSuccess
-        event={event}
-        receipt={receipt}
-      />
-    );
+    return <PaymentSuccess event={event} receipt={receipt} />;
   }
 
   return (
-    <BookingForm
-      key={event.id}
-      event={event}
-      paymentStatus={paymentStatus}
-    />
+    <BookingForm key={event.id} event={event} paymentStatus={paymentStatus} />
   );
 }
 
@@ -1536,11 +1697,9 @@ export default function BookingClient({ id }) {
 
       <main className="eb-main">
         <Suspense fallback={<Loading />}>
-          <BookingContent id={id} />
+          <BookingContent key={id} id={id} />
         </Suspense>
       </main>
-
-      <Footer />
     </div>
   );
 }

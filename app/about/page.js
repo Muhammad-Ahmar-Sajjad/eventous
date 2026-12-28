@@ -78,7 +78,7 @@ const pageStyles = `
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, .12);
   border-radius: 24px;
-  background: rgba(23, 32, 51, .96);
+  background: #0b1120;
   color: #ffffff;
   text-align: center;
   box-shadow:
@@ -498,7 +498,7 @@ const pageStyles = `
 
 :root[data-theme="dark"] .about-hero,
 :root[data-theme="dark"] .about-cta {
-  background: #172033;
+  background: #0b1120;
   border-color: rgba(255, 255, 255, .14);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .08),
@@ -878,70 +878,6 @@ function Footer() {
     };
   }, []);
 
-  return (
-    <footer className="footer">
-      <div className="footer-container">
-        <div className="footer-brand">
-          <Logo />
-
-          <p>
-            Discover, book and enjoy events that are worth
-            remembering.
-          </p>
-        </div>
-
-        <div className="footer-column">
-          <h4>Explore</h4>
-
-          <Link href="/events">All events</Link>
-
-          <Link href="/about" aria-current="page">
-            About us
-          </Link>
-
-          <Link href="/contact">Contact</Link>
-        </div>
-
-        <div className="footer-column">
-          {authState === "guest" ? (
-            <>
-              <h4>Account</h4>
-
-              <Link href="/login">Log in</Link>
-
-              <Link href="/register">Register</Link>
-            </>
-          ) : (
-            <>
-              <h4>Information</h4>
-
-              <Link href="/terms">Terms & Conditions</Link>
-
-              <Link href="/contact">Get help</Link>
-            </>
-          )}
-        </div>
-
-        <div className="footer-column">
-          <h4>Get in touch</h4>
-
-          <a href="mailto:hello@eventous.com">
-            <Icon name="mail" size={18} />
-            hello@eventous.com
-          </a>
-
-          <span>
-            <Icon name="pin" size={18} />
-            Pakistan
-          </span>
-        </div>
-      </div>
-
-      <div className="footer-bottom">
-        © 2026 Eventous. All rights reserved.
-      </div>
-    </footer>
-  );
 }
 
 /* ---------- About page ---------- */
@@ -1107,10 +1043,6 @@ export default function AboutPage() {
           </Link>
         </section>
       </main>
-
-      {/* Footer */}
-
-      <Footer />
     </div>
   );
 }

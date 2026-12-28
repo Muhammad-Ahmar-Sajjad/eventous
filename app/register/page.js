@@ -1761,85 +1761,7 @@ function AlreadyLoggedIn() {
 /* ---------- Footer ---------- */
 
 function Footer({ authState }) {
-  return (
-    <footer className="footer">
-      <div className="footer-container">
-        <div className="footer-brand">
-          <Logo />
-
-          <p>
-            Discover, book and enjoy events that are worth
-            remembering.
-          </p>
-        </div>
-
-        <div className="footer-column">
-          <h4>Explore</h4>
-
-          <Link href="/events">
-            All events
-          </Link>
-
-          <Link href="/about">
-            About us
-          </Link>
-
-          <Link href="/contact">
-            Contact
-          </Link>
-        </div>
-
-        <div className="footer-column">
-          {authState === "guest" ? (
-            <>
-              <h4>Account</h4>
-
-              <Link href="/login">
-                Log in
-              </Link>
-
-              <Link
-                href="/register"
-                aria-current="page"
-              >
-                Register
-              </Link>
-            </>
-          ) : (
-            <>
-              <h4>Information</h4>
-
-              <Link href="/terms">
-                Terms & Conditions
-              </Link>
-
-              <Link href="/contact">
-                Get help
-              </Link>
-            </>
-          )}
-        </div>
-
-        <div className="footer-column">
-          <h4>Get in touch</h4>
-
-          <Link href="/contact">
-            <Icon name="message" size={18} />
-            Send a message
-          </Link>
-
-          <span>
-            <Icon name="pin" size={18} />
-            Pakistan
-          </span>
-        </div>
-      </div>
-
-      <div className="footer-bottom">
-        © 2026 Eventous. All rights reserved.
-      </div>
-    </footer>
-  );
+  
 }
 
 /* ---------- Main registration page ---------- */
@@ -1914,9 +1836,6 @@ export default function RegisterPage() {
         </div>
       </main>
 
-      {/* Consistent footer */}
-
-      <Footer authState={authState} />
     </div>
   );
 }

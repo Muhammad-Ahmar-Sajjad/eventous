@@ -3,7 +3,8 @@
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 const font = Plus_Jakarta_Sans({
@@ -14,6 +15,14 @@ const font = Plus_Jakarta_Sans({
 /* ---------- Page styles ---------- */
 
 const pageStyles = `
+.ct-choice{display:flex;gap:6px;max-width:510px;margin:30px auto 0;padding:6px;border-radius:20px;background:var(--ct-glass);border:1px solid var(--ct-border)}
+.ct-choice a{flex:1;display:grid;place-items:center;text-align:center;font-weight:750;font-size:.95rem;padding:12px 5px;border-radius:15px}
+.ct-choice a[aria-current]{background:#172033;color:#fff;box-shadow:inset 0 -3px #f5a524}
+.contact-root .ct-form h3{margin:12px 0 16px}
+.contact-root .ct-content>div{min-width:0}
+.contact-root .ct-content [hidden]{display:none}
+.contact-root .ct-side,.contact-root .contact-hero{background:#0b1322}
+
 
 .contact-root {
   --ct-bg: #f1f5f9;
@@ -581,85 +590,6 @@ const pageStyles = `
   line-height: 1.8;
 }
 
-/* ---------- Footer ---------- */
-
-.contact-root .footer {
-  margin-top: auto;
-  color: #ffffff;
-}
-
-.contact-root .footer-container {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
-  gap: 40px;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 56px 24px 40px;
-}
-
-.contact-root .footer-brand .logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #ffffff;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -.025em;
-}
-
-.contact-root .footer-brand p {
-  max-width: 280px;
-  margin-top: 14px;
-  color: rgba(255,255,255,.72);
-  font-size: 15px;
-  line-height: 1.8;
-}
-
-.contact-root .footer-column {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.contact-root .footer-column h4 {
-  margin: 0 0 5px;
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: 750;
-  letter-spacing: -.015em;
-}
-
-.contact-root .footer-column a,
-.contact-root .footer-column > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: rgba(255,255,255,.75);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-  transition: color .2s ease;
-}
-
-.contact-root .footer-column a:hover {
-  color: #f5a524;
-}
-
-.contact-root .footer-column svg {
-  flex-shrink: 0;
-}
-
-.contact-root .footer-bottom {
-  padding: 20px 24px;
-  border-top: 1px solid rgba(255,255,255,.12);
-  color: rgba(255,255,255,.68);
-  font-size: 14px;
-  font-weight: 500;
-  text-align: center;
-}
-
 /* ---------- Dark mode ---------- */
 
 :root[data-theme="dark"] .contact-root {
@@ -870,41 +800,31 @@ const pageStyles = `
 /* ---------- Icons ---------- */
 
 const iconPaths = {
-  mail:
-    "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
+  mail: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
 
-  pin:
-    "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  pin: "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
 
-  user:
-    "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
+  user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
 
   message:
     "M21 15a2 2 0 0 1-2 2H8l-5 5V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM7 8h10M7 12h6",
 
-  subject:
-    "M4 6h16M4 12h16M4 18h10",
+  subject: "M4 6h16M4 12h16M4 18h10",
 
-  send:
-    "M22 2L11 13M22 2l-7 20-4-9-9-4z",
+  send: "M22 2L11 13M22 2l-7 20-4-9-9-4z",
 
   ticket:
     "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2M15 11v2M15 17v2",
 
-  help:
-    "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM9.1 9a3 3 0 1 1 5.8 1c-.9 1.5-2.9 1.5-2.9 3M12 17h.01",
+  help: "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM9.1 9a3 3 0 1 1 5.8 1c-.9 1.5-2.9 1.5-2.9 3M12 17h.01",
 
-  info:
-    "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 11v6M12 7h.01",
+  info: "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 11v6M12 7h.01",
 
-  alert:
-    "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 7v6M12 17h.01",
+  alert: "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 7v6M12 17h.01",
 
-  check:
-    "M5 12l4 4L19 6",
+  check: "M5 12l4 4L19 6",
 
-  arrow:
-    "M5 12h14M13 6l6 6-6 6",
+  arrow: "M5 12h14M13 6l6 6-6 6",
 };
 
 function Icon({ name, size = 20 }) {
@@ -925,52 +845,10 @@ function Icon({ name, size = 20 }) {
   );
 }
 
-/* ---------- Footer logo ---------- */
-
-function Logo() {
-  return (
-    <Link
-      href="/"
-      className="logo"
-      aria-label="Eventous home"
-    >
-      <svg
-        width="48"
-        height="48"
-        viewBox="4 4 32 32"
-        aria-hidden="true"
-      >
-        <rect
-          x="4"
-          y="4"
-          width="32"
-          height="32"
-          rx="9"
-          fill="#172033"
-        />
-
-        <path
-          d="M8 12h24v5a3 3 0 0 0 0 6v5H8v-5a3 3 0 0 0 0-6z"
-          fill="#ffffff"
-        />
-
-        <path
-          d="M20 14.5l1.6 3.9 3.9 1.6-3.9 1.6-1.6 3.9-1.6-3.9-3.9-1.6 3.9-1.6z"
-          fill="#f5a524"
-        />
-      </svg>
-
-      <span>Eventous</span>
-    </Link>
-  );
-}
-
-/* ---------- Form content ---------- */
-
 const subjects = [
   "General Inquiry",
   "Booking Support",
-  "Event Organizer",
+
   "Technical Issue",
   "Feedback",
   "Other",
@@ -987,20 +865,17 @@ const contactDetails = [
   {
     icon: "ticket",
     title: "Booking Assistance",
-    description:
-      "Get help with ticket reservations and booking details.",
+    description: "Get help with ticket reservations and booking details.",
   },
   {
     icon: "help",
     title: "General Inquiries",
-    description:
-      "Ask about events, account access or technical issues.",
+    description: "Ask about events, account access or technical issues.",
   },
   {
     icon: "message",
     title: "Feedback",
-    description:
-      "Share your suggestions and help us improve Eventous.",
+    description: "Share your suggestions and help us improve Eventous.",
   },
   {
     icon: "pin",
@@ -1054,39 +929,29 @@ function ContactForm() {
     const message = formData.message.trim();
 
     if (name.length < 2 || name.length > 100) {
-      setError(
-        "Please enter a valid full name."
-      );
+      setError("Please enter a valid full name.");
       return;
     }
 
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailPattern.test(email) || email.length > 254) {
-      setError(
-        "Please enter a valid email address."
-      );
+      setError("Please enter a valid email address.");
       return;
     }
 
     if (!subjects.includes(subject)) {
-      setError(
-        "Please select a subject."
-      );
+      setError("Please select a subject.");
       return;
     }
 
     if (message.length < 10) {
-      setError(
-        "Your message must contain at least 10 characters."
-      );
+      setError("Your message must contain at least 10 characters.");
       return;
     }
 
     if (message.length > 1000) {
-      setError(
-        "Your message cannot exceed 1,000 characters."
-      );
+      setError("Your message cannot exceed 1,000 characters.");
       return;
     }
 
@@ -1112,16 +977,12 @@ function ContactForm() {
       console.error("Contact submission error:", err);
 
       if (err?.code === "23514") {
-        setError(
-          "Please check your details and try again."
-        );
+        setError("Please check your details and try again.");
       } else if (err?.code === "42501") {
-        setError(
-          "Message submission is currently unavailable."
-        );
+        setError("Message submission is currently unavailable.");
       } else {
         setError(
-          "We could not confirm your submission. Please check your connection and try again."
+          "We could not confirm your submission. Please check your connection and try again.",
         );
       }
     } finally {
@@ -1154,16 +1015,11 @@ function ContactForm() {
           <h2>Message Received!</h2>
 
           <p>
-            Thank you, <strong>{formData.name.trim()}</strong>.
-            Your message has been received and saved for
-            our team to review.
+            Thank you, <strong>{formData.name.trim()}</strong>. Your message has
+            been received and saved for our team to review.
           </p>
 
-          <button
-            type="button"
-            className="ct-submit"
-            onClick={resetForm}
-          >
+          <button type="button" className="ct-submit" onClick={resetForm}>
             Send Another Message
             <Icon name="arrow" size={19} />
           </button>
@@ -1175,35 +1031,24 @@ function ContactForm() {
   /* ---------- Form interface ---------- */
 
   return (
-    <section
-      className="ct-panel"
-      aria-labelledby="contact-form-title"
-    >
+    <section className="ct-panel" aria-labelledby="contact-form-title">
       <div className="ct-panel-header">
         <div className="ct-panel-icon">
           <Icon name="message" size={26} />
         </div>
 
         <div>
-          <h2 id="contact-form-title">
-            Send Us a Message
-          </h2>
+          <h2 id="contact-form-title">Send Us a Message</h2>
 
           <p>All fields are required.</p>
         </div>
       </div>
 
-      <form
-        className="ct-form"
-        onSubmit={handleSubmit}
-        aria-busy={submitting}
-      >
+      <form className="ct-form" onSubmit={handleSubmit} aria-busy={submitting}>
         {/* Full name */}
 
         <label className="ct-field">
-          <span className="ct-field-label">
-            Full name
-          </span>
+          <span className="ct-field-label">Full name</span>
 
           <span className="ct-input-wrap">
             <Icon name="user" />
@@ -1226,9 +1071,7 @@ function ContactForm() {
         {/* Email */}
 
         <label className="ct-field">
-          <span className="ct-field-label">
-            Email address
-          </span>
+          <span className="ct-field-label">Email address</span>
 
           <span className="ct-input-wrap">
             <Icon name="mail" />
@@ -1250,9 +1093,7 @@ function ContactForm() {
         {/* Subject */}
 
         <label className="ct-field">
-          <span className="ct-field-label">
-            Subject
-          </span>
+          <span className="ct-field-label">Subject</span>
 
           <span className="ct-input-wrap">
             <Icon name="subject" />
@@ -1280,9 +1121,7 @@ function ContactForm() {
         {/* Message */}
 
         <label className="ct-field">
-          <span className="ct-field-label">
-            Your message
-          </span>
+          <span className="ct-field-label">Your message</span>
 
           <span className="ct-input-wrap ct-textarea-wrap">
             <Icon name="message" />
@@ -1300,10 +1139,7 @@ function ContactForm() {
             />
           </span>
 
-          <span
-            className="ct-character-count"
-            id="message-count"
-          >
+          <span className="ct-character-count" id="message-count">
             {formData.message.length} / 1,000
           </span>
         </label>
@@ -1320,18 +1156,10 @@ function ContactForm() {
 
         {/* Submit */}
 
-        <button
-          type="submit"
-          className="ct-submit"
-          disabled={submitting}
-        >
+        <button type="submit" className="ct-submit" disabled={submitting}>
           {submitting ? (
             <>
-              <span
-                className="ct-spinner"
-                aria-hidden="true"
-              />
-
+              <span className="ct-spinner" aria-hidden="true" />
               Sending message...
             </>
           ) : (
@@ -1350,30 +1178,19 @@ function ContactForm() {
 
 function ContactSidebar() {
   return (
-    <aside
-      className="ct-side"
-      aria-labelledby="contact-info-title"
-    >
-      <span className="ct-eyebrow">
-        Contact information
-      </span>
+    <aside className="ct-side" aria-labelledby="contact-info-title">
+      <span className="ct-eyebrow">Contact information</span>
 
-      <h2 id="contact-info-title">
-        Get in Touch
-      </h2>
+      <h2 id="contact-info-title">Get in Touch</h2>
 
       <p className="ct-side-description">
-        Need help with an event or your account?
-        Send us a message and let us know how we
-        can assist you.
+        Need help with an event or your account? Send us a message and let us
+        know how we can assist you.
       </p>
 
       <div className="ct-side-list">
         {contactDetails.map((item) => (
-          <div
-            className="ct-side-item"
-            key={item.title}
-          >
+          <div className="ct-side-item" key={item.title}>
             <div className="ct-side-icon">
               <Icon name={item.icon} size={21} />
             </div>
@@ -1387,10 +1204,7 @@ function ContactSidebar() {
         ))}
       </div>
 
-      <div
-        className="ct-side-divider"
-        aria-hidden="true"
-      />
+      <div className="ct-side-divider" aria-hidden="true" />
 
       <div className="ct-side-message">
         <h3>
@@ -1399,109 +1213,359 @@ function ContactSidebar() {
         </h3>
 
         <p>
-          Include your booking ID and event name so
-          we can identify your reservation. Please
-          keep passwords and payment details private.
+          Include your booking ID and event name so we can identify your
+          reservation. Please keep passwords and payment details private.
         </p>
       </div>
     </aside>
   );
 }
 
-/* ---------- Footer ---------- */
-
-function Footer() {
-  const [authState, setAuthState] = useState("loading");
-
+const fields = [
+  ["organizer", "Organizer or organization", "text", 100],
+  ["email", "Contact email", "email", 254],
+  ["phone", "Phone number", "tel", 20],
+  ["title", "Event title", "text", 120],
+  ["location", "City", "text", 70],
+  ["venue", "Venue and address", "text", 100],
+  ["event_date", "Event date", "date"],
+  ["event_time", "Start time (PKT)", "time"],
+  ["price", "Price per ticket (PKR)", "number"],
+  ["capacity", "Ticket capacity", "number"],
+];
+function OrganizerForm() {
+  const [categories, setCategories] = useState([]);
+  const [load, setLoad] = useState(0);
+  const [problem, setProblem] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const guard = useRef(false);
+  const [poster, setPoster] = useState(null);
+  const [preview, setPreview] = useState("");
   useEffect(() => {
-    let mounted = true;
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
-
-      setAuthState(
-        session?.user ? "authenticated" : "guest"
-      );
-    });
-
+    if (!poster) {
+      setPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(poster);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [poster]);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
+  const heading = useRef(null);
+  useEffect(() => {
+    let active = true;
+    async function fetchCategories() {
+      try {
+        const result = await supabase
+          .from("categories")
+          .select("id,name")
+          .order("name");
+        if (result.error || !result.data?.length) throw Error();
+        if (active) setCategories(result.data);
+      } catch {
+        if (active) setProblem(true);
+      }
+    }
+    fetchCategories();
     return () => {
-      mounted = false;
-      subscription.unsubscribe();
+      active = false;
     };
-  }, []);
-
+  }, [load]);
+  useEffect(() => {
+    if (done) heading.current?.focus();
+  }, [done]);
+  async function send(e) {
+    e.preventDefault();
+    if (guard.current) return;
+    const row = Object.fromEntries(
+      [...new FormData(e.currentTarget)].map(([k, v]) => [k, v.trim()]),
+    );
+    if (
+      fields.some(
+        ([k, , t]) =>
+          !row[k] || (t === "text" && row[k].length < (k === "title" ? 3 : 2)),
+      ) ||
+      row.description.length < 10
+    )
+      return setError(
+        "Complete all fields and provide a description of at least 10 characters.",
+      );
+    row.phone = row.phone.replace(/[ ()-]/g, "");
+    if (!/^\+?[0-9]{10,15}$/.test(row.phone))
+      return setError("Enter a valid phone number with 10–15 digits.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email))
+      return setError("Enter a valid email address.");
+    if (
+      !(
+        Date.parse(row.event_date + "T" + row.event_time + "+05:00") >
+        Date.now()
+      )
+    )
+      return setError("Choose a future date and time in Pakistan.");
+    guard.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      if (poster) {
+        const payload = new FormData();
+        for (const [k, v] of Object.entries(row)) payload.set(k, v);
+        payload.set("poster", poster);
+        const res = await fetch("/api/organizer", {
+          method: "POST",
+          body: payload,
+        });
+        const result = await res.json().catch(() => null);
+        if (!res.ok || !result?.ok) {
+          setError(result?.error || "Upload failed. Please try again.");
+          return;
+        }
+        setPoster(null);
+      } else {
+        const { error } = await supabase.from("event_requests").insert(row);
+        if (error) throw error;
+      }
+      setDone(true);
+    } catch {
+      setError(
+        "We could not submit the request. Check your details and connection, then retry.",
+      );
+    } finally {
+      guard.current = false;
+      setBusy(false);
+    }
+  }
+  if (done)
+    return (
+      <section className="ct-panel" role="status">
+        <h2 ref={heading} tabIndex={-1}>
+          Event submitted for review
+        </h2>
+        <p>Your listing will appear on Eventous once an admin approves it.</p>
+        <button
+          type="button"
+          className="ct-submit"
+          onClick={() => setDone(false)}
+        >
+          Submit another event
+        </button>
+      </section>
+    );
   return (
-    <footer className="footer">
-      <div className="footer-container">
-        <div className="footer-brand">
-          <Logo />
-
-          <p>
-            Discover, book and enjoy events that are worth
-            remembering.
+    <section className="ct-panel">
+      <div className="ct-panel-header">
+        <div className="ct-panel-icon">
+          <Icon name="ticket" />
+        </div>
+        <div>
+          <h2>Submit an event</h2>
+          <p>The poster is optional. Times are in Pakistan Standard Time.</p>
+        </div>
+      </div>
+      <form onSubmit={send} className="ct-form" aria-busy={busy}>
+        {fields.map(([name, label, type, max], i) => (
+          <div key={name}>
+            {i === 0 && <h3>Organizer details</h3>}
+            {i === 3 && <h3>Event details</h3>}
+            <label className="ct-field">
+              <span className="ct-field-label">{label}</span>
+              <span className="ct-input-wrap">
+                <input
+                  name={name}
+                  required
+                  disabled={busy}
+                  type={type}
+                  maxLength={max}
+                  minLength={
+                    type === "text" ? (name === "title" ? 3 : 2) : undefined
+                  }
+                  min={
+                    name === "price"
+                      ? 0.01
+                      : name === "capacity"
+                        ? 1
+                        : undefined
+                  }
+                  max={
+                    name === "price"
+                      ? 9999999
+                      : name === "capacity"
+                        ? 1000000
+                        : undefined
+                  }
+                  step={name === "price" ? "0.01" : undefined}
+                />
+              </span>
+            </label>
+          </div>
+        ))}
+        <label className="ct-field">
+          <span className="ct-field-label">Category</span>
+          <span className="ct-input-wrap">
+            <select
+              name="category_id"
+              required
+              defaultValue=""
+              disabled={busy || !categories.length}
+            >
+              <option disabled value="">
+                Choose a category
+              </option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </span>
+        </label>
+        {problem && (
+          <button
+            type="button"
+            onClick={() => {
+              setProblem(false);
+              setLoad((n) => n + 1);
+            }}
+          >
+            Retry loading categories
+          </button>
+        )}
+        <div className="ct-field">
+          <label className="ct-field-label" htmlFor="event-poster">
+            Event poster (optional)
+          </label>
+          <p style={{ color: "var(--ct-muted)", marginBottom: 10 }}>
+            JPG, PNG or WebP up to 3 MB. A landscape photo works best.
           </p>
-        </div>
-
-        <div className="footer-column">
-          <h4>Explore</h4>
-
-          <Link href="/events">All events</Link>
-
-          <Link href="/about">About us</Link>
-
-          <Link href="/contact" aria-current="page">
-            Contact
-          </Link>
-        </div>
-
-        <div className="footer-column">
-          {authState === "guest" ? (
-            <>
-              <h4>Account</h4>
-
-              <Link href="/login">Log in</Link>
-
-              <Link href="/register">Register</Link>
-            </>
-          ) : (
-            <>
-              <h4>Information</h4>
-
-              <Link href="/terms">
-                Terms & Conditions
-              </Link>
-
-              <Link href="/contact">Get help</Link>
-            </>
+          <input
+            style={{ maxWidth: "100%", font: "inherit" }}
+            id="event-poster"
+            type="file"
+            disabled={busy}
+            accept="image/png,image/jpeg,image/webp"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              e.target.value = "";
+              setError("");
+              if (
+                f.size > 3000000 ||
+                !["image/jpeg", "image/png", "image/webp"].includes(f.type)
+              ) {
+                setPoster(null);
+                setError("Choose JPG, PNG or WebP up to 3 MB.");
+                return;
+              }
+              setPoster(f);
+            }}
+          />
+          {preview && (
+            <div style={{ marginTop: 12 }}>
+              <div
+                role="img"
+                aria-label="Selected poster preview"
+                style={{
+                  background:
+                    'center/contain no-repeat #101828 url("' + preview + '")',
+                  height: 230,
+                  borderRadius: 14,
+                }}
+              />
+              <p style={{ overflowWrap: "anywhere" }}>{poster?.name}</p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setPoster(null)}
+                style={{
+                  font: "inherit",
+                  textDecoration: "underline",
+                  background: "transparent",
+                  border: 0,
+                }}
+              >
+                Remove poster
+              </button>
+            </div>
           )}
         </div>
-
-        <div className="footer-column">
-          <h4>Get in touch</h4>
-
-          <a href="#contact-form-title">
-            <Icon name="message" size={18} />
-            Send a message
-          </a>
-
-          <span>
-            <Icon name="pin" size={18} />
-            Pakistan
+        <label className="ct-field">
+          <span className="ct-field-label">Public event description</span>
+          <span className="ct-input-wrap">
+            <textarea
+              name="description"
+              rows={6}
+              minLength={10}
+              maxLength={3000}
+              required
+              disabled={busy}
+              placeholder="Describe the schedule, speakers, activities and entry requirements."
+            />
           </span>
-        </div>
-      </div>
-
-      <div className="footer-bottom">
-        © 2026 Eventous. All rights reserved.
-      </div>
-    </footer>
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button className="ct-submit" disabled={busy || !categories.length}>
+          {busy ? "Submitting…" : "Submit for review"}
+          <Icon name="arrow" />
+        </button>
+      </form>
+    </section>
   );
 }
-
-/* ---------- Main page ---------- */
-
+function ContactChoice() {
+  const params = useSearchParams();
+  const organizer = params.get("role") === "organizer";
+  return (
+    <>
+      <nav className="ct-choice" aria-label="Contact options">
+        <Link
+          href="/contact"
+          scroll={false}
+          aria-current={!organizer ? "page" : undefined}
+        >
+          General inquiry
+        </Link>
+        <Link
+          href="/contact?role=organizer"
+          scroll={false}
+          aria-current={organizer ? "page" : undefined}
+        >
+          I’m an organizer
+        </Link>
+      </nav>
+      <div className="ct-content">
+        <div>
+          <div hidden={organizer}>
+            <ContactForm />
+          </div>
+          <div hidden={!organizer}>
+            <OrganizerForm />
+          </div>
+        </div>
+        {organizer ? (
+          <aside className="ct-side">
+            <span className="ct-eyebrow">Organizer guide</span>
+            <h2>What happens next?</h2>
+            <p className="ct-side-description">
+              Our team checks your event details before publishing. Your name,
+              email and phone stay off the public listing.
+            </p>
+            <div className="ct-side-divider" />
+            <div className="ct-side-message">
+              <h3>Before submitting</h3>
+              <p>
+                Check the venue, ticket price and start time. The description
+                will be public, so leave out private contact information. Ticket
+                checkout currently supports paid events in test mode.
+              </p>
+            </div>
+          </aside>
+        ) : (
+          <ContactSidebar />
+        )}
+      </div>
+    </>
+  );
+}
 export default function ContactPage() {
   return (
     <div className={`${font.className} contact-root`}>
@@ -1512,30 +1576,20 @@ export default function ContactPage() {
       <main className="contact-page">
         <header className="contact-hero">
           <div className="contact-hero-content">
-            <span className="ct-eyebrow">
-              Contact Eventous
-            </span>
+            <span className="ct-eyebrow">Contact Eventous</span>
 
             <h1>
-              Let&apos;s Start a{" "}
-              <span>Conversation.</span>
+              Let&apos;s Start a <span>Conversation.</span>
             </h1>
 
-            <p>
-              Have a question, suggestion or need help
-              with an event? Get in touch with our team.
-            </p>
+            <p>Ask our team a question or submit your event for review.</p>
           </div>
         </header>
 
-        <div className="ct-content">
-          <ContactForm />
-
-          <ContactSidebar />
-        </div>
+        <Suspense fallback={<p>Loading contact options…</p>}>
+          <ContactChoice />
+        </Suspense>
       </main>
-
-      <Footer />
     </div>
   );
 }
